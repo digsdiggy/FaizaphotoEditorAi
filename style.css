@@ -2,12 +2,16 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
 
 :root {
-  --bg: #101014;
-  --panel: #1b1b22;
-  --border: #34343e;
-  --gold: #d9b68c;
-  --white: #f8f6f2;
-  --muted: #9b99a5;
+  --bg: #100d14;
+  --panel: #1c1722;
+  --border: #3b3045;
+  --gold: #8e458f;
+  --white: #f8f4fa;
+  --muted: #aaa0b0;
+
+  --plum: #8e458f;
+  --deep-plum: #542653;
+  --light-plum: #b879b5;
 }
 
 * { box-sizing: border-box; }
@@ -343,7 +347,7 @@ footer {
 }
 
 .face-button {
-  background: linear-gradient(110deg, #e2c29e, #b88d68);
+  background: linear-gradient(110deg, #a65ca3, #71356f);
   border: 0;
   border-radius: 7px;
   padding: 13px;
@@ -379,7 +383,7 @@ footer {
   padding: 10px 5px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: #242321;
+  background: #28212e;
   color: #eee;
   cursor: pointer;
   font-size: 11px;
@@ -510,13 +514,14 @@ footer {
   color: var(--white);
 }
 
+
+
 .beauty-style.active {
   border: 1px solid var(--gold);
-  background: linear-gradient(135deg, #393128, #29251f);
-  color: var(--gold);
-  box-shadow: 0 0 15px rgba(217,182,140,.10);
+  background: linear-gradient(135deg, #39253d, #29202f);
+  color: var(--light-plum);
+  box-shadow: 0 0 15px rgba(142,69,143,.18);
 }
-
 .beauty-presets .slider-control {
   margin-bottom: 18px;
 }
@@ -536,8 +541,7 @@ footer {
   width: 100%;
   min-height: 47px;
   border: 0;
-  border-radius: 7px;
-  background: linear-gradient(110deg, #e2c29e, #b88d68);
+background: linear-gradient(110deg, #a65ca3, #71356f);
   color: #17130f;
   font-size: 13px;
   font-weight: 700;
