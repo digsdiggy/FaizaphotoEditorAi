@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="./style.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pen</title>
+  </head>
+  <body>
+
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand">FAIZA<span> AI</span></a>
+    <div class="top-actions">
+      <button id="undo">↶</button>
+      <button id="redo">↷</button>
+      <button class="export" id="download">Export HD ↗</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <span class="eyebrow">YOUR CREATIVE BEAUTY STUDIO</span>
+      <h1>Every detail. <span>Beautifully refined.</span></h1>
+      <p>Professional photo editing, with complete creative control.</p>
+    </section>
+
+    <section class="workspace">
+      <div class="editor">
+        <div class="editor-heading">
+          <strong>PHOTO WORKSPACE</strong>
+          <span id="imageStatus">NO IMAGE LOADED</span>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <div class="upload-screen" id="uploadScreen">
+            <div class="upload-symbol">✧</div>
+            <h2>Your photo starts here</h2>
+            <p>Choose a portrait or photograph to begin.</p>
+            <label for="upload" class="primary-btn">Choose Photo</label>
+          </div>
+          <canvas id="photoCanvas"></canvas>
+        </div>
+
+        <input type="file" id="upload" accept="image/jpeg,image/png,image/webp" hidden>
+
+        <div class="toolbar">
+          <button id="rotate">↻ Rotate</button>
+          <button id="flip">⇋ Flip</button>
+          <button id="compare">Before / After</button>
+          <button id="reset">Reset</button>
+        </div>
+
+        <div class="crop-row">
+          <label for="cropRatio">Crop format</label>
+          <select id="cropRatio">
+            <option value="free">Original</option>
+            <option value="1">Square 1:1</option>
+            <option value="1.7778">Landscape 16:9</option>
+            <option value="0.75">Portrait 3:4</option>
+            <option value="0.5625">Story 9:16</option>
+          </select>
+          <button id="crop">Apply Crop</button>
+        </div>
+
+        <p class="hint" id="hint">Upload an image to activate the editing tools.</p>
+      </div>
+
+      <aside class="controls">
+        <div class="control-heading">
+          <div>
+            <span class="eyebrow">EDITING TOOLS</span>
+            <h2>Photo Studio</h2>
+          </div>
+          <span class="ai-label">FAIZA</span>
+        </div>
+
+        <div class="tool-tabs">
+          <button class="tab active" data-tab="light">Light</button>
+          <button class="tab" data-tab="colour">Colour</button>
+          <button class="tab" data-tab="beauty">Beauty</button>
+        </div>
+
+        <div class="tool-content" id="light">
+          <div class="slider-control">
+            <label>Brightness <output id="brightnessOut">100</output></label>
+            <input id="brightness" type="range" min="0" max="200" value="100">
+          </div>
+          <div class="slider-control">
+            <label>Contrast <output id="contrastOut">100</output></label>
+            <input id="contrast" type="range" min="0" max="200" value="100">
+          </div>
+          <div class="slider-control">
+            <label>Highlights <output id="highlightsOut">0</output></label>
+            <input id="highlights" type="range" min="-100" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Shadows <output id="shadowsOut">0</output></label>
+            <input id="shadows" type="range" min="-100" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Sharpness <output id="sharpnessOut">0</output></label>
+            <input id="sharpness" type="range" min="0" max="100" value="0">
+          </div>
+        </div>
+
+        <div class="tool-content hidden" id="colour">
+          <div class="slider-control">
+            <label>Saturation <output id="saturationOut">100</output></label>
+            <input id="saturation" type="range" min="0" max="200" value="100">
+          </div>
+          <div class="slider-control">
+            <label>Warmth <output id="warmthOut">0</output></label>
+            <input id="warmth" type="range" min="-100" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Tint <output id="tintOut">0</output></label>
+            <input id="tint" type="range" min="-100" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Fade <output id="fadeOut">0</output></label>
+            <input id="fade" type="range" min="0" max="100" value="0">
+          </div>
+        </div>
+
+        <div class="tool-content hidden" id="beauty">
+          <div class="slider-control">
+            <label>Softening <output id="softeningOut">0</output></label>
+            <input id="softening" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Vignette <output id="vignetteOut">0</output></label>
+            <input id="vignette" type="range" min="0" max="100" value="0">
+          </div>
+          <div class="slider-control">
+            <label>Glow <output id="glowOut">0</output></label>
+            <input id="glow" type="range" min="0" max="100" value="0">
+          </div>
+          <p class="hint">These are general image effects, not AI facial retouching.</p>
+        </div>
+
+        <div class="filter-section">
+          <h3>Creative filters</h3>
+          <div class="filter-grid">
+            <button class="filter active" data-filter="original">Original</button>
+            <button class="filter" data-filter="golden">Golden</button>
+            <button class="filter" data-filter="portrait">Portrait</button>
+            <button class="filter" data-filter="cinema">Cinema</button>
+            <button class="filter" data-filter="mono">Mono</button>
+            <button class="filter" data-filter="vintage">Vintage</button>
+          </div>
+        </div>
+
+        <div class="retouch-section">
+          <h3>Spot retouch</h3>
+          <p>Click a small blemish to replace it with nearby image texture.</p>
+          <label class="toggle">
+            <input type="checkbox" id="healing">
+            <span>Enable healing brush</span>
+          </label>
+          <div class="slider-control">
+            <label>Brush size <output id="brushSizeOut">30</output></label>
+            <input id="brushSize" type="range" min="10" max="100" value="30">
+          </div>
+        </div>
+        
+<div class="face-section">
+  <div class="face-heading">
+    <h3>AI Face Detection</h3>
+    <span id="faceStatus">NOT ANALYSED</span>
+  </div>
+
+  <button id="analyzeFace" class="face-button">
+    ✧ Analyse My Face
+  </button>
+
+<div class="beauty-presets">
+  <h3>AI Beauty Studio</h3>
+  <p>Choose your preferred retouching style.</p>
+
+  <div class="beauty-style-buttons">
+    <button id="naturalBeauty" type="button" class="beauty-style active">
+      Natural Perfection
+    </button>
+
+    <button id="glamourBeauty" type="button" class="beauty-style">
+      Glamour
+    </button>
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Beauty intensity
+      <output id="beautyIntensityOut">50</output>
+    </label>
+
+    <input
+      id="beautyIntensity"
+      type="range"
+      min="0"
+      max="100"
+      value="50"
+    >
+  </div>
+
+  <button id="applyAutoBeauty" class="face-button" type="button">
+    ✧ Apply Auto Beauty
+  </button>
+
+  <button id="resetAutoBeauty" type="button">
+    Reset Beauty
+  </button>
+</div>
+
+  <p id="faceMessage" class="hint">
+    Detect facial landmarks to enable targeted beauty editing.
+  </p>
+
+  <div class="slider-control">
+    <label>Skin Retouch <output id="skinRetouchOut">0</output></label>
+    <input id="skinRetouch" type="range" min="0" max="100" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>Teeth Whitening <output id="teethOut">0</output></label>
+    <input id="teeth" type="range" min="0" max="100" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>Eye Brightness <output id="eyeBrightOut">0</output></label>
+    <input id="eyeBright" type="range" min="0" max="100" value="0">
+  </div>
+
+  <label class="toggle">
+    <input type="checkbox" id="showLandmarks">
+    <span>Show facial landmark mesh</span>
+  </label>
+</div>
+
+
+<div class="background-section">
+  <div class="face-heading">
+    <h3>AI Background Studio</h3>
+    <span id="bgStatus">NOT ANALYSED</span>
+  </div>
+
+  <button id="analyseBackground" class="face-button" type="button">
+    ✧ Detect Subject
+  </button>
+
+  <p id="bgMessage" class="hint">
+    Separate the person from the background to edit it independently.
+  </p>
+
+  <div class="bg-buttons">
+    <button id="bgOriginal" type="button">Original</button>
+    <button id="bgTransparent" type="button">Remove Background</button>
+    <button id="bgReplace" type="button">Solid Colour</button>
+    <button id="bgImageButton" type="button">Upload Background</button>
+    <button id="bgBlurMode" type="button">Blur Background</button>
+  </div>
+
+  <input
+    type="file"
+    id="bgImageUpload"
+    accept="image/jpeg,image/png,image/webp"
+    hidden
+  >
+
+  <div class="slider-control">
+    <label>
+      Background blur
+      <output id="bgBlurOut">0</output>
+    </label>
+    <input
+      id="bgBlur"
+      type="range"
+      min="0"
+      max="30"
+      value="0"
+    >
+  </div>
+
+  <div class="slider-control">
+    <label>Background colour</label>
+    <input
+      id="bgColour"
+      type="color"
+      value="#d8c5b2"
+    >
+  </div>
+
+  <div class="slider-control">
+    <label>Background image fit</label>
+    <select id="bgImageFit">
+      <option value="cover">Fill workspace</option>
+      <option value="contain">Fit entire image</option>
+    </select>
+  </div>
+
+  <p class="hint">
+    Detect your subject first. Then choose transparent,
+    a solid colour, a replacement image or background blur.
+  </p>
+</div>
+
+    <!-- STAGE 4: AI PORTRAIT RESHAPING -->
+<div class="reshape-section">
+
+  <div class="face-heading">
+    <h3>AI Portrait Reshaping</h3>
+    <span id="reshapeStatus">LOCKED</span>
+  </div>
+
+  <p class="hint">
+    Analyse your face first to enable portrait adjustments.
+  </p>
+
+  <button id="enableReshape" class="face-button">
+    ✧ Enable Reshaping
+  </button>
+
+  <div class="slider-control">
+    <label>
+      Eye enlargement
+      <output id="eyeSizeOut">0</output>
+    </label>
+    <input id="eyeSize" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Face slimming
+      <output id="faceSlimOut">0</output>
+    </label>
+    <input id="faceSlim" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Jawline refinement
+      <output id="jawOut">0</output>
+    </label>
+    <input id="jaw" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Nose refinement
+      <output id="noseOut">0</output>
+    </label>
+    <input id="nose" type="range" min="0" max="30" value="0">
+  </div>
+
+  <button id="resetReshape" type="button">
+    Reset reshaping
+  </button>
+
+</div>  
+        <!-- STAGE 5: AI HEALING STUDIO -->
+<div class="healing-section">
+
+  <div class="face-heading">
+    <h3>AI Healing Studio</h3>
+    <span id="healingStatus">READY</span>
+  </div>
+
+  <p class="hint">
+    Brush over small blemishes to blend them with nearby skin.
+  </p>
+
+  <label class="toggle">
+    <input type="checkbox" id="healingEnabled">
+    <span>Enable healing brush</span>
+  </label>
+
+  <div class="slider-control">
+    <label>
+      Brush size
+      <output id="healingSizeOut">25</output>
+    </label>
+    <input id="healingSize" type="range"
+      min="5" max="100" value="25">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Blend strength
+      <output id="healingStrengthOut">70</output>
+    </label>
+    <input id="healingStrength" type="range"
+      min="10" max="100" value="70">
+  </div>
+
+  <button id="undoHealing" type="button">
+    Undo last healing stroke
+  </button>
+
+  <button id="clearHealing" type="button">
+    Clear all healing
+  </button>
+
+</div>
+        
+        <button class="reset-all" id="resetAdjustments">Reset all adjustments</button>
+      </aside>
+    </section>
+  </main>
+
+  <footer>FAIZA AI · CREATE WITHOUT LIMITS</footer>
+</div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
