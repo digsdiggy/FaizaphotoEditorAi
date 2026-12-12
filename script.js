@@ -934,7 +934,7 @@ $("showLandmarks").addEventListener("change", render);
 // ===========================================
 // FAIZA AI — NATURAL PERFECTION & GLAMOUR
 // BEAUTY PRESETS
-// ===========================================
+
 
 let beautyStyle = "natural";
 let autoBeautyApplied = false;
@@ -2492,6 +2492,66 @@ $("download").onclick = () => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, "image/png");
 };
+
+// ==========================================
+// FAIZA AI — DOWNLOAD TRANSPARENT PNG
+// ==========================================
+
+// Create an additional download button.
+const transparentDownloadButton = document.createElement("button");
+
+transparentDownloadButton.id = "downloadTransparent";
+transparentDownloadButton.type = "button";
+transparentDownloadButton.textContent = "Download Transparent PNG";
+transparentDownloadButton.className = "face-button";
+
+// Place it beside the existing download button.
+$("download").insertAdjacentElement(
+  "afterend",
+  transparentDownloadButton
+);
+
+// Export the isolated subject with transparency.
+transparentDownloadButton.addEventListener("click", () => {
+
+  if (!imageLoaded) {
+    alert("Upload a photo before exporting.");
+    return;
+  }
+
+  if (backgroundMode !== "transparent") {
+    alert("Please select Remove Background first.");
+    return;
+  }
+
+  const output = buildHealingOutput();
+
+  if (!output) {
+    alert("Could not prepare the transparent image.");
+    return;
+  }
+
+  output.toBlob(blob => {
+
+    if (!blob) {
+      alert("Transparent PNG export failed.");
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "FAIZA-AI-transparent.png";
+    link.click();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  }, "image/png");
+
+});
+
+console.log("FAIZA AI: Transparent PNG download enabled.");
 
 console.log("FAIZA AI Healing Engine V2 loaded.");
 
