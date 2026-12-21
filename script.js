@@ -512,6 +512,7 @@ function render() {
 
   canvas.width = w;
   canvas.height = h;
+  ctx.clearRect(0, 0, w, h);
 
   const work = document.createElement("canvas");
   work.width = w;
@@ -3050,3 +3051,88 @@ function applyAutomaticBlemishRepair(intensity) {
 
   });
 }
+// FAIZA PHOTO EDITOR - TOOL AND TAB SWITCHING
+
+const toolPanels = document.querySelectorAll(".tool-content");
+
+function showTool(tool) {
+  document.querySelectorAll(".tool-icon").forEach(icon => {
+    icon.classList.toggle("active", icon.dataset.tool === tool);
+  });
+
+  document.querySelectorAll(
+    ".tool-tabs, .tool-content, .filter-section, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
+  ).forEach(panel => {
+    panel.classList.remove("active");
+  });
+
+  if (["light", "colour", "beauty"].includes(tool)) {
+    document.querySelector(".tool-tabs")?.classList.add("active");
+    document.getElementById(tool)?.classList.add("active");
+  }
+}
+
+// Main Tools Grid
+document.querySelectorAll(".tool-icon").forEach(button => {
+  button.addEventListener("click", () => {
+    showTool(button.dataset.tool);
+  });
+});
+
+// Light, Colour and Beauty tabs
+document.querySelectorAll(".tab").forEach(button => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.classList.toggle("active", tab === button);
+    });
+
+    toolPanels.forEach(panel => {
+      panel.classList.toggle("active", panel.id === button.dataset.tab);
+    });
+  });
+});
+// FAIZA PHOTO EDITOR - TOOLS GRID CONNECTIONS
+document.querySelectorAll(".tool-icon").forEach(button => {
+  button.addEventListener("click", () => {
+    const tool = button.dataset.tool;
+
+    if (["light", "colour", "beauty"].includes(tool)) {
+      const tab = document.querySelector(`.tab[data-tab="${tool}"]`);
+
+      if (tab) {
+        tab.click();
+      }
+    }
+  });
+});
+
+/////////////
+// FAIZA PHOTO EDITOR - FILTER CATEGORY NAVIGATION
+
+const filtersTool = document.querySelector(
+  '.tool-icon[data-tool="filters"]'
+);
+
+if (filtersTool) {
+  filtersTool.addEventListener("click", () => {
+    document.querySelector(".filter-section")?.classList.add("active");
+  });
+}
+
+// Show only the selected filter category
+document.querySelectorAll(".filter-category-btn").forEach(button => {
+  button.addEventListener("click", () => {
+    const category = button.dataset.category;
+
+    document.querySelectorAll(".filter-category-btn").forEach(btn => {
+      btn.classList.toggle("active", btn === button);
+    });
+
+    document.querySelectorAll(".filter-category").forEach(panel => {
+      panel.classList.toggle(
+        "active",
+        panel.dataset.category === category
+      );
+    });
+  });
+});
