@@ -54,6 +54,7 @@ function snapshot() {
     settings: { ...settings },
     manualSettings: { ...manualSettings },
     filter: activeFilter
+    filterStrength: filterStrength
   });
 
   if (history.length > 20) history.shift();
@@ -74,7 +75,7 @@ function restoreState(item) {
     : { ...defaults };
 
   activeFilter = item.filter || "original";
-
+filterStrength = item.filterStrength ?? 100;
   syncControls();
   render();
 }
@@ -188,6 +189,17 @@ function syncControls() {
     if (output) output.textContent = settings[id];
   });
 
+  const filterStrengthSlider = $("filterStrength");
+  const filterStrengthOut = $("filterStrengthOut");
+
+  if (filterStrengthSlider) {
+    filterStrengthSlider.value = filterStrength;
+  }
+
+  if (filterStrengthOut) {
+    filterStrengthOut.textContent = filterStrength + "%";
+  }
+
   document.querySelectorAll(".filter").forEach(button => {
     button.classList.toggle(
       "active",
@@ -195,7 +207,6 @@ function syncControls() {
     );
   });
 }
-
 settingIds.forEach(id => {
   const element = $(id);
 
@@ -238,36 +249,154 @@ document.querySelectorAll(".tab").forEach(tab => {
 
 
 // FILTER PRESETS
+let filterStrength = 100;
 
 const presets = {
   original: {},
+
+  // VINTAGE
   golden: {
     brightness: 105,
     contrast: 105,
     saturation: 115,
     warmth: 28
   },
-  portrait: {
-    brightness: 106,
-    contrast: 96,
-    saturation: 92,
-    softening: 14
+  retro: {
+    contrast: 95,
+    saturation: 85,
+    warmth: 20,
+    fade: 18
   },
-  cinema: {
+  fadedFilm: {
+    contrast: 88,
+    saturation: 78,
+    fade: 35,
+    warmth: 12
+  },
+  nineties: {
+    contrast: 105,
+    saturation: 90,
+    warmth: 12,
+    fade: 12
+  },
+
+  // CINEMATIC
+  movie: {
     contrast: 120,
     saturation: 85,
     shadows: -12,
     vignette: 22
   },
-  mono: {
-    saturation: 0,
-    contrast: 115
+  moody: {
+    contrast: 115,
+    saturation: 75,
+    shadows: -20,
+    vignette: 30
   },
-  vintage: {
-    saturation: 80,
-    fade: 25,
-    warmth: 25,
-    contrast: 90
+  drama: {
+    contrast: 135,
+    saturation: 90,
+    shadows: -15,
+    vignette: 35
+  },
+  coolTone: {
+    contrast: 110,
+    saturation: 90,
+    warmth: -25
+  },
+
+  // PORTRAIT
+  softGlow: {
+    brightness: 106,
+    contrast: 96,
+    saturation: 100,
+    softening: 35,
+    warmth: 8
+  },
+  natural: {
+    brightness: 104,
+    contrast: 98,
+    saturation: 102,
+    softening: 12,
+    warmth: 5
+  },
+  beauty: {
+    brightness: 108,
+    contrast: 95,
+    saturation: 105,
+    softening: 28,
+    warmth: 10
+  },
+  warmSkin: {
+    brightness: 105,
+    contrast: 98,
+    saturation: 108,
+    warmth: 22
+  },
+
+  // BLACK & WHITE
+  classic: {
+    saturation: 0,
+    contrast: 105
+  },
+  highContrast: {
+    saturation: 0,
+    contrast: 145
+  },
+  dramaticBW: {
+    saturation: 0,
+    contrast: 130,
+    shadows: -20,
+    vignette: 25
+  },
+
+  // COLOUR
+  vivid: {
+    saturation: 150,
+    contrast: 112
+  },
+  fresh: {
+    brightness: 108,
+    saturation: 118,
+    contrast: 105
+  },
+  bright: {
+    brightness: 120,
+    contrast: 105,
+    saturation: 110
+  },
+  rich: {
+    saturation: 130,
+    contrast: 120,
+    warmth: 8
+  },
+
+  // PASTEL
+  dreamy: {
+    brightness: 112,
+    contrast: 88,
+    saturation: 90,
+    fade: 18,
+    softening: 18
+  },
+  matte: {
+    contrast: 85,
+    saturation: 90,
+    fade: 28
+  },
+  softPink: {
+    brightness: 108,
+    contrast: 92,
+    saturation: 95,
+    warmth: 18,
+    tint: 12,
+    fade: 12
+  },
+  airy: {
+    brightness: 118,
+    contrast: 88,
+    saturation: 92,
+    fade: 12
   }
 };
 
@@ -2859,4 +2988,3 @@ function applyAutomaticBlemishRepair(intensity) {
 
   });
 }
-
