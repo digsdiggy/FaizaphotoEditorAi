@@ -570,3 +570,216 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
   border-color: var(--gold);
   color: var(--gold);
 }
+
+/* FAIZA PHOTO EDITOR — FILTER GALLERY */
+
+.filter-category {
+  margin-bottom: 16px;
+}
+
+.filter-category h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 9px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: #292932;
+  border: 1px solid var(--border);
+  color: white;
+  border-radius: 7px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.filter.active {
+  border-color: var(--gold);
+  background: #382c3d;
+}
+
+.filter-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 65;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #17141c;
+}
+
+.filter span {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.filter-strength-control {
+  margin-top: 18px;
+}
+
+#resetFilter {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background: #292932;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+#resetFilter:hover {
+  border-color: var(--gold);
+}
+
+/* =================================
+   FAIZA PHOTO EDITOR - TOOLS GRID
+================================= */
+
+.tools-panel {
+  margin: 22px 0;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+}
+
+.tools-panel h3 {
+  margin: 0 0 16px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #c9a77c;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tool-icon {
+  min-width: 0;
+  min-height: 78px;
+  padding: 12px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.tool-icon span {
+  font-size: 25px;
+  line-height: 1;
+  color: #d8b58b;
+}
+
+.tool-icon small {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tool-icon:hover {
+  background: rgba(201, 167, 124, 0.13);
+  border-color: #c9a77c;
+  transform: translateY(-2px);
+}
+
+.tool-icon.active {
+  background: rgba(201, 167, 124, 0.16);
+  border-color: #c9a77c;
+  box-shadow: 0 0 0 1px rgba(201, 167, 124, 0.12);
+}
+
+@media (max-width: 480px) {
+  .tools-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* FAIZA PHOTO EDITOR - TOOL PANEL VISIBILITY */
+
+.tool-tabs,
+.tool-content,
+.filter-section,
+.retouch-section,
+.face-section,
+.background-section,
+.reshape-section,
+.healing-section {
+  display: none;
+}
+
+.tool-content.active,
+.filter-section.active,
+.retouch-section.active,
+.face-section.active,
+.background-section.active,
+.reshape-section.active,
+.healing-section.active {
+  display: block;
+}
+.tool-tabs {
+  display: none;
+}
+
+.tool-tabs.active {
+  display: flex;
+}
+
+.tool-content {
+  display: none;
+}
+
+.tool-content.active {
+  display: flex;
+}
+/* FAIZA PHOTO EDITOR - FILTER CATEGORY MENU */
+
+.filter-category {
+  display: none;
+}
+
+.filter-category.active {
+  display: block;
+}
+
+.filter-category-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.filter-category-btn {
+  padding: 12px 6px;
+  border: 1px solid rgba(201, 167, 124, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-category-btn.active {
+  background: rgba(201, 167, 124, 0.2);
+  border-color: #c9a77c;
+}
