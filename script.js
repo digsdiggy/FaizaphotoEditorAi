@@ -53,7 +53,7 @@ function snapshot() {
     image: cloneCanvas(source),
     settings: { ...settings },
     manualSettings: { ...manualSettings },
-    filter: activeFilter
+    filter: activeFilter,
     filterStrength: filterStrength
   });
 
@@ -148,10 +148,14 @@ upload.addEventListener("change", e => {
       settings = { ...defaults };
 manualSettings = { ...defaults };
 activeFilter = "original";
+      filterStrength = 100;
+$("filterStrength").value = 100;
+$("filterStrengthOut").textContent = "100%";
       history = [];
       future = [];
 
       imageLoaded = true;
+      generateFilterThumbnails();
 
       canvas.width = width;
       canvas.height = height;
@@ -310,151 +314,186 @@ let filterStrength = 100;
 const presets = {
   original: {},
 
+  // NATURAL
+  pure:       { brightness: 104, contrast: 112, saturation: 115, sharpness: 25 },
+  essence:    { brightness: 108, contrast: 108, saturation: 125, warmth: 12 },
+  clarity:    { contrast: 128, saturation: 118, sharpness: 45 },
+  bloom:      { brightness: 115, contrast: 88, saturation: 120, glow: 35 },
+  true:       { brightness: 103, contrast: 110, saturation: 108 },
+  radiance:   { brightness: 118, contrast: 112, saturation: 130, glow: 40 },
+
+  // WARM
+  golden:     { brightness: 112, contrast: 118, saturation: 140, warmth: 48 },
+  honey:      { brightness: 110, contrast: 108, saturation: 130, warmth: 38, tint: 12 },
+  sunset:     { brightness: 106, contrast: 125, saturation: 145, warmth: 55, tint: 18 },
+  amber:      { contrast: 120, saturation: 125, warmth: 60, fade: 8 },
+  sunkiss:    { brightness: 120, contrast: 105, saturation: 135, warmth: 42, glow: 28 },
+  sol:        { brightness: 115, contrast: 120, saturation: 125, warmth: 32 },
+
+  // COOL
+  arctic:     { brightness: 112, contrast: 125, saturation: 105, warmth: -55, tint: -12 },
+  frost:      { brightness: 120, contrast: 112, saturation: 90, warmth: -42, tint: -20 },
+  ocean:      { contrast: 125, saturation: 130, warmth: -35, tint: -35 },
+  azure:      { brightness: 108, contrast: 120, saturation: 145, warmth: -48, tint: -18 },
+  slate:      { contrast: 135, saturation: 65, warmth: -25, fade: 18 },
+  glacier:    { brightness: 125, contrast: 125, saturation: 105, warmth: -65, tint: -25 },
+
+  // SOFT
+  velvet:     { brightness: 112, contrast: 82, saturation: 112, softening: 45 },
+  petal:      { brightness: 118, contrast: 88, saturation: 120, warmth: 22, tint: 30, softening: 30 },
+  blush:      { brightness: 115, contrast: 85, saturation: 125, warmth: 30, tint: 42, softening: 22 },
+  cloud:      { brightness: 128, contrast: 75, saturation: 95, fade: 25, softening: 40 },
+  serenity:   { brightness: 115, contrast: 88, saturation: 90, warmth: -18, softening: 25 },
+  whisper:    { brightness: 122, contrast: 78, saturation: 82, fade: 32, softening: 50 },
+
   // VINTAGE
-  golden: {
-    brightness: 105,
-    contrast: 105,
-    saturation: 115,
-    warmth: 28
-  },
-  retro: {
-    contrast: 95,
-    saturation: 85,
-    warmth: 20,
-    fade: 18
-  },
-  fadedFilm: {
-    contrast: 88,
-    saturation: 78,
-    fade: 35,
-    warmth: 12
-  },
-  nineties: {
-    contrast: 105,
-    saturation: 90,
-    warmth: 12,
-    fade: 12
-  },
+  nostalgia:  { contrast: 85, saturation: 72, warmth: 38, fade: 35, vignette: 22 },
+  heritage:   { contrast: 125, saturation: 82, warmth: 28, fade: 18, vignette: 15 },
+  retro:      { contrast: 92, saturation: 78, warmth: 42, fade: 28 },
+  faded:      { contrast: 75, saturation: 60, fade: 55 },
+  analog:     { contrast: 135, saturation: 90, warmth: 25, fade: 15, vignette: 35 },
+  timeless:   { contrast: 112, saturation: 78, warmth: 20, fade: 25, vignette: 28 },
 
-  // CINEMATIC
-  movie: {
-    contrast: 120,
-    saturation: 85,
-    shadows: -12,
-    vignette: 22
-  },
-  moody: {
-    contrast: 115,
-    saturation: 75,
-    shadows: -20,
-    vignette: 30
-  },
-  drama: {
-    contrast: 135,
-    saturation: 90,
-    shadows: -15,
-    vignette: 35
-  },
-  coolTone: {
-    contrast: 110,
-    saturation: 90,
-    warmth: -25
-  },
-
-  // PORTRAIT
-  softGlow: {
-    brightness: 106,
-    contrast: 96,
-    saturation: 100,
-    softening: 35,
-    warmth: 8
-  },
-  natural: {
-    brightness: 104,
-    contrast: 98,
-    saturation: 102,
-    softening: 12,
-    warmth: 5
-  },
-  beauty: {
-    brightness: 108,
-    contrast: 95,
-    saturation: 105,
-    softening: 28,
-    warmth: 10
-  },
-  warmSkin: {
-    brightness: 105,
-    contrast: 98,
-    saturation: 108,
-    warmth: 22
-  },
-
-  // BLACK & WHITE
-  classic: {
-    saturation: 0,
-    contrast: 105
-  },
-  highContrast: {
-    saturation: 0,
-    contrast: 145
-  },
-  dramaticBW: {
-    saturation: 0,
-    contrast: 130,
-    shadows: -20,
-    vignette: 25
-  },
-
-  // COLOUR
-  vivid: {
-    saturation: 150,
-    contrast: 112
-  },
-  fresh: {
-    brightness: 108,
-    saturation: 118,
-    contrast: 105
-  },
-  bright: {
-    brightness: 120,
-    contrast: 105,
-    saturation: 110
-  },
-  rich: {
-    saturation: 130,
-    contrast: 120,
-    warmth: 8
-  },
-
-  // PASTEL
-  dreamy: {
-    brightness: 112,
-    contrast: 88,
-    saturation: 90,
-    fade: 18,
-    softening: 18
-  },
-  matte: {
-    contrast: 85,
-    saturation: 90,
-    fade: 28
-  },
-  softPink: {
-    brightness: 108,
-    contrast: 92,
-    saturation: 95,
-    warmth: 18,
-    tint: 12,
-    fade: 12
-  },
-  airy: {
-    brightness: 118,
-    contrast: 88,
-    saturation: 92,
-    fade: 12
-  }
+  // MONO
+  classic:    { saturation: 0, contrast: 115 },
+  noir:       { saturation: 0, contrast: 165, shadows: -30, vignette: 45 },
+  silver:     { saturation: 0, contrast: 90, brightness: 118 },
+  eclipse:    { saturation: 0, contrast: 185, shadows: -45, vignette: 55 },
+  ink:        { saturation: 0, contrast: 195, brightness: 92 },
+  editorial:  { saturation: 0, contrast: 140, brightness: 108, fade: 18 }
 };
+//////////
+function generateFilterThumbnails() {
+  if (!imageLoaded) return;
+
+  document.querySelectorAll(".filter").forEach(button => {
+    const thumb = button.querySelector(".filter-thumb");
+    if (!thumb) return;
+
+    const preset = presets[button.dataset.filter] || {};
+
+    const preview = document.createElement("canvas");
+    preview.width = 100;
+    preview.height = 65;
+
+    const pctx = preview.getContext("2d", {
+      willReadFrequently: true
+    });
+
+    // Always display the full-strength filter.
+    pctx.filter =
+      `brightness(${(preset.brightness ?? 100) / 100}) ` +
+      `contrast(${(preset.contrast ?? 100) / 100}) ` +
+      `saturate(${(preset.saturation ?? 100) / 100})`;
+
+    pctx.drawImage(source, 0, 0, 100, 65);
+    pctx.filter = "none";
+
+    // Colour grading.
+    const imageData = pctx.getImageData(0, 0, 100, 65);
+    const pixels = imageData.data;
+
+    const warmth = preset.warmth || 0;
+    const tint = preset.tint || 0;
+    const fade = (preset.fade || 0) / 100;
+    const shadows = preset.shadows || 0;
+    const highlights = preset.highlights || 0;
+
+    for (let i = 0; i < pixels.length; i += 4) {
+      let r = pixels[i];
+      let g = pixels[i + 1];
+      let b = pixels[i + 2];
+
+      r += warmth * 0.85 + tint * 0.6;
+      g += tint * 0.2;
+      b -= warmth * 0.85 - tint * 0.6;
+
+      const light = (r + g + b) / 3;
+
+      if (light < 128) {
+        const amount = (128 - light) / 128;
+        r += shadows * amount;
+        g += shadows * amount;
+        b += shadows * amount;
+      } else {
+        const amount = (light - 128) / 127;
+        r += highlights * amount;
+        g += highlights * amount;
+        b += highlights * amount;
+      }
+
+      r = r * (1 - fade) + 128 * fade;
+      g = g * (1 - fade) + 128 * fade;
+      b = b * (1 - fade) + 128 * fade;
+
+      pixels[i] = Math.max(0, Math.min(255, r));
+      pixels[i + 1] = Math.max(0, Math.min(255, g));
+      pixels[i + 2] = Math.max(0, Math.min(255, b));
+    }
+
+    pctx.putImageData(imageData, 0, 0);
+
+    // Softening.
+    const softening = preset.softening || 0;
+
+    if (softening > 0) {
+      const blurred = document.createElement("canvas");
+      blurred.width = 100;
+      blurred.height = 65;
+
+      const bctx = blurred.getContext("2d");
+      bctx.filter = `blur(${softening / 25}px)`;
+      bctx.drawImage(preview, 0, 0);
+
+      pctx.globalAlpha = Math.min(0.7, softening / 100);
+      pctx.drawImage(blurred, 0, 0);
+      pctx.globalAlpha = 1;
+      pctx.filter = "none";
+    }
+
+    // Glow.
+    const glow = preset.glow || 0;
+
+    if (glow > 0) {
+      const glowCanvas = document.createElement("canvas");
+      glowCanvas.width = 100;
+      glowCanvas.height = 65;
+
+      const gctx = glowCanvas.getContext("2d");
+      gctx.filter = "blur(5px) brightness(1.4)";
+      gctx.drawImage(preview, 0, 0);
+
+      pctx.globalCompositeOperation = "screen";
+      pctx.globalAlpha = Math.min(0.45, glow / 100);
+      pctx.drawImage(glowCanvas, 0, 0);
+      pctx.globalAlpha = 1;
+      pctx.globalCompositeOperation = "source-over";
+      pctx.filter = "none";
+    }
+
+    // Vignette.
+    if (preset.vignette > 0) {
+      const gradient = pctx.createRadialGradient(
+        50, 32, 10,
+        50, 32, 55
+      );
+
+      gradient.addColorStop(0, "rgba(0,0,0,0)");
+      gradient.addColorStop(
+        1,
+        `rgba(0,0,0,${preset.vignette / 100})`
+      );
+
+      pctx.fillStyle = gradient;
+      pctx.fillRect(0, 0, 100, 65);
+    }
+
+    const thumbCtx = thumb.getContext("2d");
+    thumbCtx.clearRect(0, 0, 100, 65);
+    thumbCtx.drawImage(preview, 0, 0);
+  });
+}
+///////////////:
 
 // Keep manual adjustments separate from filter effects.
 let manualSettings = { ...defaults };
