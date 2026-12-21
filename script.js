@@ -207,6 +207,62 @@ function syncControls() {
     );
   });
 }
+//////////////
+const filterStrengthSlider = $("filterStrength");
+const filterStrengthOut = $("filterStrengthOut");
+const resetFilterButton = $("resetFilter");
+
+function applySelectedFilter() {
+  if (!imageLoaded) return;
+
+  settings = { ...manualSettings };
+
+  const filterSettings = presets[activeFilter] || {};
+  const strength = filterStrength / 100;
+
+  Object.keys(filterSettings).forEach(key => {
+    settings[key] = manualSettings[key] +
+      (filterSettings[key] - defaults[key]) * strength;
+  });
+
+  syncControls();
+  render();
+}
+
+document.querySelectorAll(".filter").forEach(button => {
+  button.onclick = () => {
+    if (!imageLoaded) return;
+
+    snapshot();
+    activeFilter = button.dataset.filter;
+    applySelectedFilter();
+  };
+});
+
+filterStrengthSlider.addEventListener("pointerdown", () => {
+  if (imageLoaded) snapshot();
+});
+
+filterStrengthSlider.addEventListener("input", () => {
+  filterStrength = Number(filterStrengthSlider.value);
+  filterStrengthOut.textContent = filterStrength + "%";
+  applySelectedFilter();
+});
+
+resetFilterButton.addEventListener("click", () => {
+  if (!imageLoaded) return;
+
+  snapshot();
+
+  activeFilter = "original";
+  filterStrength = 100;
+
+  filterStrengthSlider.value = 100;
+  filterStrengthOut.textContent = "100%";
+
+  applySelectedFilter();
+});
+/////////
 settingIds.forEach(id => {
   const element = $(id);
 
@@ -402,39 +458,6 @@ const presets = {
 
 // Keep manual adjustments separate from filter effects.
 let manualSettings = { ...defaults };
-
-document.querySelectorAll(".filter").forEach(button => {
-  button.onclick = () => {
-    if (!imageLoaded) return;
-
-    snapshot();
-
-    activeFilter = button.dataset.filter;
-
-    // Restore the user's manual adjustments.
-    settings = { ...manualSettings };
-
-    // Add the selected filter's effects.
-    const filterSettings = presets[activeFilter] || {};
-
-    Object.keys(filterSettings).forEach(key => {
-      if (key === "brightness" ||
-          key === "contrast" ||
-          key === "saturation" ||
-          key === "warmth" ||
-          key === "softening" ||
-          key === "shadows" ||
-          key === "vignette" ||
-          key === "fade") {
-        settings[key] = manualSettings[key] +
-          (filterSettings[key] - defaults[key]);
-      }
-    });
-
-    syncControls();
-    render();
-  };
-});
 
 // PIXEL PROCESSING
 
