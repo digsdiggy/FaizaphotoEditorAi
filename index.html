@@ -40,6 +40,12 @@
             <label for="upload" class="primary-btn">Choose Photo</label>
           </div>
           <canvas id="photoCanvas"></canvas>
+          <div id="cropOverlay" class="crop-overlay">
+  <span class="crop-handle top-left"></span>
+  <span class="crop-handle top-right"></span>
+  <span class="crop-handle bottom-left"></span>
+  <span class="crop-handle bottom-right"></span>
+</div>
         </div>
 
         <input type="file" id="upload" accept="image/jpeg,image/png,image/webp" hidden>
@@ -119,6 +125,9 @@
       <small>Reshape</small>
     </button>
   </div>
+</div>
+        <div class="crop-instructions">
+  Drag on the photo to select the area you want to keep.
 </div>
 <div class="crop-row">
           <label for="cropRatio">Crop format</label>
