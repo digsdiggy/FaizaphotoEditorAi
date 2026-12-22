@@ -718,6 +718,7 @@ $("flip").onclick = () => {
 const cropOverlay = document.getElementById("cropOverlay");
 
 let cropBox = null;
+
 let cropAction = null;
 let cropStartX = 0;
 let cropStartY = 0;
@@ -800,7 +801,7 @@ cropOverlay.addEventListener("pointermove", event => {
   const rightEdge = bounds.left + bounds.width;
   const bottomEdge = bounds.top + bounds.height;
 
-  // MOVE ENTIRE CROP
+  // Move the entire crop rectangle
   if (cropAction === "move") {
     next.x = Math.max(bounds.left,
       Math.min(rightEdge - next.width, cropStartBox.x + dx));
@@ -809,52 +810,116 @@ cropOverlay.addEventListener("pointermove", event => {
       Math.min(bottomEdge - next.height, cropStartBox.y + dy));
   }
 
-  // LEFT EDGE
-  if (cropAction.includes("left")) {
-    next.x = Math.max(
-      bounds.left,
-      Math.min(
-        cropStartBox.x + cropStartBox.width - minSize,
-        cropStartBox.x + dx
-      )
-    );
+  // Free resizing when Original is selected
+  else if (!cropRatio) {
+    if (cropAction.includes("left")) {
+      next.x = Math.max(bounds.left,
+        Math.min(cropStartBox.x + cropStartBox.width - minSize,
+        cropStartBox.x + dx));
 
-    next.width = cropStartBox.x + cropStartBox.width - next.x;
+      next.width = cropStartBox.x + cropStartBox.width - next.x;
+    }
+
+    if (cropAction.includes("right")) {
+      next.width = Math.max(minSize,
+        Math.min(cropStartBox.width + dx, rightEdge - cropStartBox.x));
+    }
+
+    if (cropAction.includes("top")) {
+      next.y = Math.max(bounds.top,
+        Math.min(cropStartBox.y + cropStartBox.height - minSize,
+        cropStartBox.y + dy));
+
+      next.height = cropStartBox.y + cropStartBox.height - next.y;
+    }
+
+    if (cropAction.includes("bottom")) {
+      next.height = Math.max(minSize,
+        Math.min(cropStartBox.height + dy, bottomEdge - cropStartBox.y));
+    }
   }
 
-  // RIGHT EDGE
-  if (cropAction.includes("right")) {
-    next.width = Math.max(
-      minSize,
-      Math.min(
-        cropStartBox.width + dx,
-        rightEdge - cropStartBox.x
-      )
-    );
-  }
+  // Ratio-locked resizing
+  else {
+    const ratio = cropRatio;
 
-  // TOP EDGE
-  if (cropAction.includes("top")) {
-    next.y = Math.max(
-      bounds.top,
-      Math.min(
-        cropStartBox.y + cropStartBox.height - minSize,
-        cropStartBox.y + dy
-      )
-    );
+    const isLeft = cropAction.includes("left");
+    const isRight = cropAction.includes("right");
+    const isTop = cropAction.includes("top");
+    const isBottom = cropAction.includes("bottom");
 
-    next.height = cropStartBox.y + cropStartBox.height - next.y;
-  }
+    if ((isLeft || isRight) && (isTop || isBottom)) {
+      // Corner handles
+      let width = Math.max(
+        minSize,
+        cropStartBox.width + (isLeft ? -dx : dx),
+        (cropStartBox.height + (isTop ? -dy : dy)) * ratio
+      );
 
-  // BOTTOM EDGE
-  if (cropAction.includes("bottom")) {
-    next.height = Math.max(
-      minSize,
-      Math.min(
-        cropStartBox.height + dy,
-        bottomEdge - cropStartBox.y
-      )
-    );
+      const anchorX = isLeft
+        ? cropStartBox.x + cropStartBox.width
+        : cropStartBox.x;
+
+      const anchorY = isTop
+        ? cropStartBox.y + cropStartBox.height
+        : cropStartBox.y;
+
+      const maxWidth = Math.min(
+        isLeft ? anchorX - bounds.left : rightEdge - anchorX,
+        (isTop ? anchorY - bounds.top : bottomEdge - anchorY) * ratio
+      );
+
+      width = Math.min(width, maxWidth);
+
+      next.width = width;
+      next.height = width / ratio;
+      next.x = isLeft ? anchorX - width : anchorX;
+      next.y = isTop ? anchorY - next.height : anchorY;
+    }
+
+    else if (isLeft || isRight) {
+      // Left and right handles
+      let width = cropStartBox.width + (isLeft ? -dx : dx);
+
+      const centerY = cropStartBox.y + cropStartBox.height / 2;
+
+      const maxWidth = Math.min(
+        isLeft ? cropStartBox.x + cropStartBox.width - bounds.left
+          : rightEdge - cropStartBox.x,
+        2 * Math.min(centerY - bounds.top, bottomEdge - centerY) * ratio
+      );
+
+      width = Math.max(minSize, Math.min(width, maxWidth));
+
+      next.width = width;
+      next.height = width / ratio;
+      next.x = isLeft
+        ? cropStartBox.x + cropStartBox.width - width
+        : cropStartBox.x;
+      next.y = centerY - next.height / 2;
+    }
+
+    else if (isTop || isBottom) {
+      // Top and bottom handles
+      let height = cropStartBox.height + (isTop ? -dy : dy);
+
+      const centerX = cropStartBox.x + cropStartBox.width / 2;
+
+      const maxHeight = Math.min(
+        isTop ? cropStartBox.y + cropStartBox.height - bounds.top
+          : bottomEdge - cropStartBox.y,
+        2 * Math.min(centerX - bounds.left, rightEdge - centerX) / ratio
+      );
+
+      height = Math.max(minSize / ratio, Math.min(height, maxHeight));
+
+      next.height = height;
+      next.width = height * ratio;
+      next.x = centerX - next.width / 2;
+      next.y = isTop
+        ? cropStartBox.y + cropStartBox.height - height
+        : cropStartBox.y;
+    }
   }
 
   cropBox = next;
