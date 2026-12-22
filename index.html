@@ -51,17 +51,7 @@
           <button id="reset">Reset</button>
         </div>
 
-        <div class="crop-row">
-          <label for="cropRatio">Crop format</label>
-          <select id="cropRatio">
-            <option value="free">Original</option>
-            <option value="1">Square 1:1</option>
-            <option value="1.7778">Landscape 16:9</option>
-            <option value="0.75">Portrait 3:4</option>
-            <option value="0.5625">Story 9:16</option>
-          </select>
-          <button id="crop">Apply Crop</button>
-        </div>
+        
 
         <p class="hint" id="hint">Upload an image to activate the editing tools.</p>
       </div>
@@ -130,7 +120,17 @@
     </button>
   </div>
 </div>
-
+<div class="crop-row">
+          <label for="cropRatio">Crop format</label>
+          <select id="cropRatio">
+            <option value="free">Original</option>
+            <option value="1">Square 1:1</option>
+            <option value="1.7778">Landscape 16:9</option>
+            <option value="0.75">Portrait 3:4</option>
+            <option value="0.5625">Story 9:16</option>
+          </select>
+          <button id="crop">Apply Crop</button>
+        </div>
         <div class="tool-tabs">
           <button class="tab active" data-tab="light">Light</button>
           <button class="tab" data-tab="colour">Colour</button>
