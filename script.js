@@ -712,37 +712,167 @@ $("flip").onclick = () => {
 
 // CROP TO SELECTED RATIO
 // This applies a centred crop; interactive crop selection
-// will be added as a separate tool.
+// will be added as a separate 
+// FAIZA PHOTO EDITOR - INTERACTIVE CROP
 
-$("crop").onclick = () => {
+const cropOverlay = document.getElementById("cropOverlay");
+
+let cropBox = null;
+let cropAction = null;
+let cropStartX = 0;
+let cropStartY = 0;
+let cropStartBox = null;
+
+const cropHandles = [
+  "top-left",
+  "top-right",
+  "bottom-left",
+  "bottom-right"
+];
+
+function showCropBox() {
+  if (!cropBox) return;
+
+  cropOverlay.style.left = cropBox.x + "px";
+  cropOverlay.style.top = cropBox.y + "px";
+  cropOverlay.style.width = cropBox.width + "px";
+  cropOverlay.style.height = cropBox.height + "px";
+  cropOverlay.classList.add("active");
+}
+
+function getCropBounds() {
+  const canvasRect = canvas.getBoundingClientRect();
+  const wrapRect = document.getElementById("canvasWrap").getBoundingClientRect();
+
+  return {
+    left: canvasRect.left - wrapRect.left,
+    top: canvasRect.top - wrapRect.top,
+    width: canvasRect.width,
+    height: canvasRect.height
+  };
+}
+
+function startCrop() {
   if (!imageLoaded) return;
 
-  const ratio = $("cropRatio").value;
+  const bounds = getCropBounds();
 
-  if (ratio === "free") {
-    alert("Choose a crop format first.");
-    return;
+  cropBox = {
+    x: bounds.left,
+    y: bounds.top,
+    width: bounds.width,
+    height: bounds.height
+  };
+
+  showCropBox();
+}
+
+document.getElementById("crop").onclick = () => {
+  if (!imageLoaded) return;
+
+  startCrop();
+};
+
+cropOverlay.addEventListener("pointerdown", event => {
+  if (!cropBox) return;
+
+  event.preventDefault();
+
+  const handle = event.target.closest(".crop-handle");
+
+  cropAction = handle
+    ? handle.className.replace("crop-handle ", "")
+    : "move";
+
+  cropStartX = event.clientX;
+  cropStartY = event.clientY;
+  cropStartBox = { ...cropBox };
+
+  cropOverlay.setPointerCapture(event.pointerId);
+});
+
+cropOverlay.addEventListener("pointermove", event => {
+  if (!cropAction || !cropStartBox) return;
+
+  const dx = event.clientX - cropStartX;
+  const dy = event.clientY - cropStartY;
+
+  const bounds = getCropBounds();
+  const next = { ...cropStartBox };
+
+  if (cropAction === "move") {
+    next.x = Math.max(bounds.left,
+      Math.min(bounds.left + bounds.width - next.width,
+      cropStartBox.x + dx));
+
+    next.y = Math.max(bounds.top,
+      Math.min(bounds.top + bounds.height - next.height,
+      cropStartBox.y + dy));
+  } else {
+    if (cropAction.includes("right")) {
+      next.width = Math.max(30, Math.min(
+        cropStartBox.width + dx,
+        bounds.left + bounds.width - cropStartBox.x
+      ));
+    }
+
+    if (cropAction.includes("left")) {
+      const newWidth = Math.max(30, cropStartBox.width - dx);
+      next.x = cropStartBox.x + cropStartBox.width - newWidth;
+      next.width = newWidth;
+    }
+
+    if (cropAction.includes("bottom")) {
+      next.height = Math.max(30, Math.min(
+        cropStartBox.height + dy,
+        bounds.top + bounds.height - cropStartBox.y
+      ));
+    }
+
+    if (cropAction.includes("top")) {
+      const newHeight = Math.max(30, cropStartBox.height - dy);
+      next.y = cropStartBox.y + cropStartBox.height - newHeight;
+      next.height = newHeight;
+    }
   }
+
+  cropBox = next;
+  showCropBox();
+});
+
+function stopCropDrag() {
+  cropAction = null;
+  cropStartBox = null;
+}
+
+cropOverlay.addEventListener("pointerup", stopCropDrag);
+cropOverlay.addEventListener("pointercancel", stopCropDrag);
+
+// APPLY CROP
+document.getElementById("crop").onclick = () => {
+  if (!imageLoaded || !cropBox) return;
+
+  const bounds = getCropBounds();
+
+  const scaleX = source.width / bounds.width;
+  const scaleY = source.height / bounds.height;
+
+  const x = (cropBox.x - bounds.left) * scaleX;
+  const y = (cropBox.y - bounds.top) * scaleY;
+
+  const width = cropBox.width * scaleX;
+  const height = cropBox.height * scaleY;
+
+  if (width < 1 || height < 1) return;
 
   snapshot();
 
-  const target = Number(ratio);
-  let width = source.width;
-  let height = source.height;
-
-  if (width / height > target) {
-    width = height * target;
-  } else {
-    height = width / target;
-  }
-
   const temp = cloneCanvas(source);
-
-  const x = (temp.width - width) / 2;
-  const y = (temp.height - height) / 2;
 
   source.width = Math.round(width);
   source.height = Math.round(height);
+
+  sourceCtx.clearRect(0, 0, source.width, source.height);
 
   sourceCtx.drawImage(
     temp,
@@ -750,9 +880,11 @@ $("crop").onclick = () => {
     0, 0, source.width, source.height
   );
 
+  cropBox = null;
+  cropOverlay.classList.remove("active");
+
   render();
 };
-
 // BEFORE / AFTER
 
 function showOriginal() {
