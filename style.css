@@ -1,5 +1,1597 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
 
+:root {
+  --bg: #100d14;
+  --panel: #1c1722;
+  --border: #3b3045;
+  --gold: #8e458f;
+  --white: #f8f4fa;
+  --muted: #aaa0b0;
+
+  --plum: #8e458f;
+  --deep-plum: #542653;
+  --light-plum: #b879b5;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--white);
+  font-family: 'DM Sans', sans-serif;
+}
+
+button, select { font: inherit; cursor: pointer; }
+
+.app-shell {
+  max-width: 1500px;
+  padding: 22px 4%;
+  margin: auto;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  color: var(--white);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 3px;
+}
+
+.brand span { color: var(--gold); }
+
+.top-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.top-actions button, .toolbar button {
+  background: #292932;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 14px;
+}
+
+.top-actions .export, .primary-btn {
+  background: var(--gold);
+  color: #1b1712;
+  border: 0;
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 12px 18px;
+}
+
+.welcome { padding: 42px 0 30px; }
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.welcome h1 {
+  font: 500 clamp(32px, 5vw, 54px) 'Playfair Display', serif;
+  margin: 10px 0;
+}
+
+.welcome h1 span { color: var(--gold); }
+
+.welcome p, .hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, .8fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.editor, .controls {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 20px;
+}
+
+.editor-heading, .control-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 17px;
+}
+
+.editor-heading strong {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+#imageStatus, .ai-label {
+  color: var(--gold);
+  font-size: 10px;
+}
+
+.canvas-wrap {
+  min-height: 420px;
+  background: #111116;
+  border: 1px dashed #44434e;
+  border-radius: 9px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.upload-screen { text-align: center; padding: 25px; }
+
+.upload-symbol { font-size: 54px; color: var(--gold); }
+
+.upload-screen h2 {
+  font: 500 25px 'Playfair Display', serif;
+}
+
+.upload-screen p { color: var(--muted); font-size: 13px; }
+
+.primary-btn {
+  display: inline-block;
+  margin-top: 15px;
+}
+
+#photoCanvas {
+  display: none;
+  max-width: 100%;
+  max-height: 650px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  touch-action: none;
+}
+
+.toolbar, .crop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+  align-items: center;
+}
+
+.toolbar button, .crop-row button {
+  font-size: 12px;
+}
+
+.crop-row {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.crop-row select {
+  background: #292932;
+  color: white;
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 6px;
+}
+
+.crop-row button {
+  padding: 9px 13px;
+  border-radius: 6px;
+  background: var(--gold);
+  border: 0;
+  color: #17130f;
+}
+
+.controls { display: flex; flex-direction: column; gap: 20px; }
+
+.control-heading h2 {
+  margin: 7px 0 0;
+  font: 500 25px 'Playfair Display', serif;
+}
+
+.tool-tabs {
+  display: flex;
+  gap: 6px;
+  background: #111116;
+  padding: 5px;
+  border-radius: 8px;
+}
+
+.tab {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  color: var(--muted);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.tab.active {
+  background: var(--gold);
+  color: #17130f;
+  font-weight: 700;
+}
+
+.hidden { display: none !important; }
+
+.tool-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.slider-control label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.slider-control output { color: var(--gold); }
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.filter-section h3, .retouch-section h3 {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.filter {
+  background: #292932;
+  border: 1px solid var(--border);
+  color: white;
+  padding: 11px 4px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.filter.active {
+  background: var(--gold);
+  color: #17130f;
+}
+
+.retouch-section {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+
+.retouch-section p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.toggle {
+  display: flex;
+  gap: 9px;
+  font-size: 12px;
+  margin: 13px 0;
+  align-items: center;
+}
+
+.toggle input { accent-color: var(--gold); }
+
+.reset-all {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 7px;
+  padding: 12px;
+}
+
+footer {
+  padding: 35px 0 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+@media(max-width: 850px) {
+  .workspace { grid-template-columns: 1fr; }
+  .canvas-wrap { min-height: 300px; }
+  .app-shell { padding: 15px 4%; }
+  .welcome { padding: 30px 0 22px; }
+}
+
+@media(max-width: 420px) {
+  .brand { font-size: 20px; }
+  .top-actions button { padding: 9px; font-size: 11px; }
+  .editor, .controls { padding: 14px; }
+}
+
+.face-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.face-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.face-heading h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+#faceStatus {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+
+.face-button {
+  background: linear-gradient(110deg, #e2c29e, #b88d68);
+  border: 0;
+  border-radius: 7px;
+  padding: 13px;
+  font-weight: 700;
+  color: #17130f;
+}
+
+.face-button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+.background-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+#bgStatus {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.bg-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bg-buttons button {
+  padding: 10px 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #242321;
+  color: #eee;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.bg-buttons button:hover {
+  border-color: var(--gold);
+}
+
+.background-section input[type="color"] {
+  width: 100%;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+/* STAGE 4 — PORTRAIT RESHAPING */
+
+
+.reshape-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reshape-section.active {
+  display: flex;
+}
+
+.reshape-section #reshapeStatus {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+.reshape-section input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+#resetReshape {
+  padding: 11px;
+  background: #242321;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+/* STAGE 5 — HEALING STUDIO */
+
+.healing-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+#healingStatus {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.healing-section button {
+  padding: 11px;
+  background: #242321;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.healing-section button:hover {
+  border-color: var(--gold);
+}
+
+#healingEnabled {
+  accent-color: var(--gold);
+}
+
+/* ==================================
+   FAIZA AI — LUXURY BEAUTY STUDIO
+   CHARCOAL • GOLD • IVORY
+================================== */
+
+.beauty-presets {
+  margin-top: 8px;
+  padding: 19px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #222229, #19191f);
+}
+
+.beauty-presets h3 {
+  margin: 0 0 7px;
+  color: var(--white);
+  font: 500 21px 'Playfair Display', serif;
+}
+
+.beauty-presets > p {
+  margin: 0 0 19px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.beauty-style-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.beauty-style {
+  min-height: 66px;
+  padding: 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #25252d;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.beauty-style:hover {
+  border-color: var(--gold);
+  color: var(--white);
+}
+
+.beauty-style.active {
+  border: 1px solid var(--gold);
+  background: linear-gradient(135deg, #393128, #29251f);
+  color: var(--gold);
+  box-shadow: 0 0 15px rgba(217,182,140,.10);
+}
+
+.beauty-presets .slider-control {
+  margin-bottom: 18px;
+}
+
+#beautyIntensity {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+#beautyIntensityOut {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+#applyAutoBeauty {
+  width: 100%;
+  min-height: 47px;
+  border: 0;
+  border-radius: 7px;
+  background: linear-gradient(110deg, #e2c29e, #b88d68);
+  color: #17130f;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+#applyAutoBeauty:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+#resetAutoBeauty {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #24242c;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#resetAutoBeauty:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+background: linear-gradient(110deg, #a65ca3, #71356f);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* FAIZA PHOTO EDITOR — FILTER GALLERY */
+
+.filter-category {
+  margin-bottom: 16px;
+}
+
+.filter-category h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 9px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: #292932;
+  border: 1px solid var(--border);
+  color: white;
+  border-radius: 7px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.filter.active {
+  border-color: var(--gold);
+  background: #382c3d;
+}
+
+.filter-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 65;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #17141c;
+}
+
+.filter span {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.filter-strength-control {
+  margin-top: 18px;
+}
+
+#resetFilter {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background: #292932;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+#resetFilter:hover {
+  border-color: var(--gold);
+}
+
+/* =================================
+   FAIZA PHOTO EDITOR - TOOLS GRID
+================================= */
+
+.tools-panel {
+  margin: 22px 0;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+}
+
+.tools-panel h3 {
+  margin: 0 0 16px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #c9a77c;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tool-icon {
+  min-width: 0;
+  min-height: 78px;
+  padding: 12px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.tool-icon span {
+  font-size: 25px;
+  line-height: 1;
+  color: #d8b58b;
+}
+
+.tool-icon small {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tool-icon:hover {
+  background: rgba(201, 167, 124, 0.13);
+  border-color: #c9a77c;
+  transform: translateY(-2px);
+}
+
+.tool-icon.active {
+  background: rgba(201, 167, 124, 0.16);
+  border-color: #c9a77c;
+  box-shadow: 0 0 0 1px rgba(201, 167, 124, 0.12);
+}
+
+@media (max-width: 480px) {
+  .tools-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* FAIZA PHOTO EDITOR - TOOL PANEL VISIBILITY */
+
+.tool-tabs,
+.tool-content,
+.filter-section,
+.retouch-section,
+.face-section,
+.background-section,
+.reshape-section,
+.healing-section {
+  display: none;
+}
+
+.tool-content.active,
+.filter-section.active,
+.retouch-section.active,
+.face-section.active,
+.background-section.active,
+.reshape-section.active,
+.healing-section.active {
+  display: block;
+}
+.tool-tabs {
+  display: none;
+}
+
+.tool-tabs.active {
+  display: flex;
+}
+
+.tool-content {
+  display: none;
+}
+
+.tool-content.active {
+  display: flex;
+}
+/* FAIZA PHOTO EDITOR - FILTER CATEGORY MENU */
+
+.filter-category {
+  display: none;
+}
+
+.filter-category.active {
+  display: block;
+}
+
+.filter-category-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.filter-category-btn {
+  padding: 12px 6px;
+  border: 1px solid rgba(201, 167, 124, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-category-btn.active {
+  background: rgba(201, 167, 124, 0.2);
+  border-color: #c9a77c;
+}
+
+
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
 .crop-handle.bottom-left { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.crop-handle.bottom-right { bottom: -6px; right: -6px; cursor: nwse-resize; }
+
+
+
+
+/* FOUR SIDE CROP HANDLES */
+.crop-handle.top {
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+button, select { font: inherit; cursor: pointer; }
+
+.app-shell {
+  max-width: 1500px;
+  padding: 22px 4%;
+  margin: auto;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);}
+.crop-handle.bottom {
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.brand {
+  color: var(--white);
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: 3px;}
+.crop-handle.left {
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.brand span { color: var(--gold); }
+
+.top-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.top-actions button, .toolbar button {
+  background: #292932;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 10px 14px;
+}
+
+.top-actions .export, .primary-btn {
+  background: var(--gold);
+  color: #1b1712;
+  border: 0;
+  font-weight: 700;
+  border-radius: 7px;
+  padding: 12px 18px;
+}
+
+.welcome { padding: 42px 0 30px; }
+
+.eyebrow {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 2px;
+  font-weight: 700;}
+.crop-handle.right {
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.welcome h1 {
+  font: 500 clamp(32px, 5vw, 54px) 'Playfair Display', serif;
+  margin: 10px 0;
+}
+
+.welcome h1 span { color: var(--gold); }
+
+.welcome p, .hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, .8fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.editor, .controls {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 20px;
+}
+
+.editor-heading, .control-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 17px;
+}
+
+.editor-heading strong {
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+#imageStatus, .ai-label {
+  color: var(--gold);
+  font-size: 10px;
+}
+
+.canvas-wrap {
+  min-height: 420px;
+  background: #111116;
+  border: 1px dashed #44434e;
+  border-radius: 9px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.upload-screen { text-align: center; padding: 25px; }
+
+.upload-symbol { font-size: 54px; color: var(--gold); }
+
+.upload-screen h2 {
+  font: 500 25px 'Playfair Display', serif;
+}
+
+.upload-screen p { color: var(--muted); font-size: 13px; }
+
+.primary-btn {
+  display: inline-block;
+  margin-top: 15px;
+}
+
+
+.crop-panel {
+  display: none;
+  margin-top: 15px;
+  max-width: 100%;
+  max-height: 650px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  touch-action: none;
+}
+
+.toolbar, .crop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+  align-items: center;
+}
+
+.toolbar button, .crop-row button {
+  font-size: 12px;
+}
+
+.crop-row {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.crop-row select {
+  background: #292932;
+  color: white;
+  border: 1px solid var(--border);
+  padding: 9px;
+  border-radius: 6px;
+}
+
+.crop-row button {
+  padding: 9px 13px;
+  border-radius: 6px;
+  background: var(--gold);
+  border: 0;
+  color: #17130f;
+}
+
+.controls { display: flex; flex-direction: column; gap: 20px; }
+
+.control-heading h2 {
+  margin: 7px 0 0;
+  font: 500 25px 'Playfair Display', serif;
+}
+
+.tool-tabs {
+  display: flex;
+  gap: 6px;
+  background: #111116;
+  padding: 5px;
+  border-radius: 8px;
+}
+
+.tab {
+  flex: 1;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  color: var(--muted);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.tab.active {
+  background: var(--gold);
+  color: #17130f;
+  font-weight: 700;
+}
+
+.hidden { display: none !important; }
+
+.tool-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.slider-control label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.slider-control output { color: var(--gold); }
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.filter-section h3, .retouch-section h3 {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.filter {
+  background: #292932;
+  border: 1px solid var(--border);
+  color: white;
+  padding: 11px 4px;
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.filter.active {
+  background: var(--gold);
+  color: #17130f;
+}
+
+.retouch-section {
+  border-top: 1px solid var(--border);
+  padding-top: 15px;
+}
+
+.retouch-section p {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.toggle {
+  display: flex;
+  gap: 9px;
+  font-size: 12px;
+  margin: 13px 0;
+  align-items: center;
+}
+
+.toggle input { accent-color: var(--gold); }
+
+.reset-all {
+  background: transparent;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 7px;
+  padding: 12px;
+}
+
+footer {
+  padding: 35px 0 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+@media(max-width: 850px) {
+  .workspace { grid-template-columns: 1fr; }
+  .canvas-wrap { min-height: 300px; }
+  .app-shell { padding: 15px 4%; }
+  .welcome { padding: 30px 0 22px; }
+}
+
+@media(max-width: 420px) {
+  .brand { font-size: 20px; }
+  .top-actions button { padding: 9px; font-size: 11px; }
+  .editor, .controls { padding: 14px; }
+}
+
+.face-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.face-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.face-heading h3 {
+  font-size: 14px;
+  margin: 0;
+}
+
+#faceStatus {
+  font-size: 9px;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+
+.face-button {
+  background: linear-gradient(110deg, #a65ca3, #71356f);
+  border: 0;
+  border-radius: 7px;
+  padding: 13px;
+  font-weight: 700;
+  color: #17130f;
+}
+
+.face-button:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+.background-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+#bgStatus {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.bg-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.bg-buttons button {
+  padding: 10px 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #28212e;
+  color: #eee;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.bg-buttons button:hover {
+  border-color: var(--gold);
+}
+
+.background-section input[type="color"] {
+  width: 100%;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+/* STAGE 4 — PORTRAIT RESHAPING */
+
+.reshape-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reshape-section #reshapeStatus {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+
+.reshape-section input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+#resetReshape {
+  padding: 11px;
+  background: #242321;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+/* STAGE 5 — HEALING STUDIO */
+
+.healing-section {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+#healingStatus {
+  color: var(--gold);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.healing-section button {
+  padding: 11px;
+  background: #242321;
+  color: white;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.healing-section button:hover {
+  border-color: var(--gold);
+}
+
+#healingEnabled {
+  accent-color: var(--gold);
+}
+
+/* ==================================
+   FAIZA AI — LUXURY BEAUTY STUDIO
+   CHARCOAL • GOLD • IVORY
+================================== */
+
+.beauty-presets {
+  margin-top: 8px;
+  padding: 19px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: linear-gradient(145deg, #222229, #19191f);
+}
+
+.beauty-presets h3 {
+  margin: 0 0 7px;
+  color: var(--white);
+  font: 500 21px 'Playfair Display', serif;
+}
+
+.beauty-presets > p {
+  margin: 0 0 19px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.beauty-style-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+.beauty-style {
+  min-height: 66px;
+  padding: 12px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #25252d;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.beauty-style:hover {
+  border-color: var(--gold);
+  color: var(--white);
+}
+
+
+
+.beauty-style.active {
+  border: 1px solid var(--gold);
+  background: linear-gradient(135deg, #39253d, #29202f);
+  color: var(--light-plum);
+  box-shadow: 0 0 15px rgba(142,69,143,.18);
+}
+.beauty-presets .slider-control {
+  margin-bottom: 18px;
+}
+
+#beautyIntensity {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+#beautyIntensityOut {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+#applyAutoBeauty {
+  width: 100%;
+  min-height: 47px;
+  border: 0;
+background: linear-gradient(110deg, #a65ca3, #71356f);
+  color: #17130f;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+#applyAutoBeauty:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+#resetAutoBeauty {
+  width: 100%;
+  margin-top: 10px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #24242c;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#resetAutoBeauty:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* FAIZA PHOTO EDITOR — FILTER GALLERY */
+
+.filter-category {
+  margin-bottom: 16px;
+}
+
+.filter-category h4 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+  margin-bottom: 9px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  background: #292932;
+  border: 1px solid var(--border);
+  color: white;
+  border-radius: 7px;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.filter.active {
+  border-color: var(--gold);
+  background: #382c3d;
+}
+
+.filter-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 100 / 65;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #17141c;
+}
+
+.filter span {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.filter-strength-control {
+  margin-top: 18px;
+}
+
+#resetFilter {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  background: #292932;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+#resetFilter:hover {
+  border-color: var(--gold);
+}
+
+/* =================================
+   FAIZA PHOTO EDITOR - TOOLS GRID
+================================= */
+
+.tools-panel {
+  margin: 22px 0;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+}
+
+.tools-panel h3 {
+  margin: 0 0 16px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+  color: #c9a77c;
+}
+
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tool-icon {
+  min-width: 0;
+  min-height: 78px;
+  padding: 12px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease,
+              transform 0.2s ease;
+}
+
+.tool-icon span {
+  font-size: 25px;
+  line-height: 1;
+  color: #d8b58b;
+}
+
+.tool-icon small {
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.tool-icon:hover {
+  background: rgba(201, 167, 124, 0.13);
+  border-color: #c9a77c;
+  transform: translateY(-2px);
+}
+
+.tool-icon.active {
+  background: rgba(201, 167, 124, 0.16);
+  border-color: #c9a77c;
+  box-shadow: 0 0 0 1px rgba(201, 167, 124, 0.12);
+}
+
+@media (max-width: 480px) {
+  .tools-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* FAIZA PHOTO EDITOR - TOOL PANEL VISIBILITY */
+
+.tool-tabs,
+.tool-content,
+.filter-section,
+.retouch-section,
+.face-section,
+.background-section,
+.reshape-section,
+.healing-section {
+  display: none;
+}
+
+.tool-content.active,
+.filter-section.active,
+.retouch-section.active,
+.face-section.active,
+.background-section.active,
+.reshape-section.active,
+.healing-section.active {
+  display: block;
+}
+.tool-tabs {
+  display: none;
+}
+
+.tool-tabs.active {
+  display: flex;
+}
+
+.tool-content {
+  display: none;
+}
+
+.tool-content.active {
+  display: flex;
+}
+/* FAIZA PHOTO EDITOR - FILTER CATEGORY MENU */
+
+.filter-category {
+  display: none;
+}
+
+.filter-category.active {
+  display: block;
+}
+
+.crop-panel.active {
+  display: block;
+}
+.filter-category-menu {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 15px 0;
+}
+
+.filter-category-btn {
+  padding: 12px 6px;
+  border: 1px solid rgba(201, 167, 124, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  cursor: pointer;
+}
+
+.filter-category-btn.active {
+  background: rgba(201, 167, 124, 0.2);
+  border-color: #c9a77c;
+}
+
+  .crop-handle.bottom-left { bottom: -6px; left: -6px; cursor: nesw-resize; }
 .crop-handle.bottom-right { bottom: -6px; right: -6px; cursor: nwse-resize; }
 
 /* FOUR SIDE CROP HANDLES */
@@ -37,4 +1629,542 @@
 
 .crop-panel.active {
   display: block;
+}
+ 
+/* =====================================
+   FAIZA PHOTO EDITOR — CROP TOOL
+   ALL EIGHT RESIZING HANDLES
+===================================== */
+
+.crop-panel {
+  display: none;
+  margin-top: 15px;
+}
+
+.crop-panel.active {
+  display: block;
+}
+
+.crop-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  touch-action: none;
+}
+
+.crop-overlay.active {
+  display: block;
+}
+
+.crop-box {
+  position: absolute;
+  border: 2px solid #d9b68c;
+  box-sizing: border-box;
+  cursor: move;
+  touch-action: none;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid #8e458f;
+  border-radius: 3px;
+  z-index: 12;
+  touch-action: none;
+}
+
+/* Four corners */
+
+.crop-handle.top-left {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.crop-handle.top-right {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-left {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-right {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+/* Four sides */
+
+.crop-handle.top {
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.bottom {
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.left {
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.crop-handle.right {
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+ 
+/* =====================================
+   FAIZA PHOTO EDITOR — CROP TOOL
+   ALL EIGHT RESIZING HANDLES
+===================================== */
+
+.crop-panel {
+  display: none;
+  margin-top: 15px;
+}
+
+.crop-panel.active {
+  display: block;
+}
+
+.crop-overlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  touch-action: none;
+}
+
+.crop-overlay.active {
+  display: block;
+}
+
+.crop-box {
+  position: absolute;
+  border: 2px solid #d9b68c;
+  box-sizing: border-box;
+  cursor: move;
+  touch-action: none;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid #8e458f;
+  border-radius: 3px;
+  z-index: 12;
+  touch-action: none;
+}
+
+/* Four corners */
+
+.crop-handle.top-left {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.crop-handle.top-right {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-left {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-right {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+/* Four sides */
+
+.crop-handle.top {
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.bottom {
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.left {
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.crop-handle.right {
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+/* FIX: SHOW THE CROP OVERLAY */
+
+/* =====================================
+   FAIZA PHOTO EDITOR — CROP TOOL
+===================================== */
+
+.canvas-wrap {
+  position: relative;
+}
+
+.crop-panel {
+  display: none;
+  margin-top: 15px;
+}
+
+.crop-panel.active {
+  display: block;
+}
+
+#cropOverlay {
+  display: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  touch-action: none;
+  pointer-events: auto;
+}
+
+#cropOverlay.active {
+  display: block;
+}
+
+.crop-box {
+  position: absolute;
+  border: 2px solid #d9b68c;
+  box-sizing: border-box;
+  cursor: move;
+  touch-action: none;
+}
+
+.crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border: 2px solid #8e458f;
+  border-radius: 3px;
+  box-sizing: border-box;
+  z-index: 21;
+  touch-action: none;
+}
+
+/* Four corners */
+.crop-handle.top-left {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+.crop-handle.top-right {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-left {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+.crop-handle.bottom-right {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+/* Four sides */
+.crop-handle.top {
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.bottom {
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.crop-handle.left {
+  left: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.crop-handle.right {
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+/* CROP POSITIONING CORRECTION */
+
+.canvas-wrap {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+#photoCanvas {
+  display: block;
+  position: relative;
+  z-index: 1;
+}
+
+#cropOverlay {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50 !important;
+}
+
+#cropOverlay.active {
+  display: block !important;
+}
+
+#cropOverlay .crop-box {
+  z-index: 51;
+}
+ #cropOverlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  z-index: 50;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#cropOverlay.active {
+  display: block;
+}
+
+#cropOverlay .crop-box {
+  position: absolute;
+  border: 2px solid #d9b68c;
+  box-sizing: border-box;
+  cursor: move;
+  pointer-events: auto;
+}
+
+#cropOverlay .crop-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: white;
+  border: 2px solid #8e458f;
+  box-sizing: border-box;
+  z-index: 51;
+} 
+/* FINAL CANVAS AND CROP DISPLAY FIX */
+
+.canvas-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+#photoCanvas {
+  display: block;
+  margin: auto;
+  flex: 0 1 auto;
+  position: relative;
+  z-index: 1;
+}
+
+#cropOverlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  z-index: 50;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#cropOverlay.active {
+  display: block;
+}
+
+#cropOverlay .crop-box {
+  position: absolute;
+  border: 2px solid #d9b68c;
+  box-sizing: border-box;
+  z-index: 51;
+}
+/* Make crop edges and corners draggable */
+
+#cropOverlay .crop-box {
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#cropOverlay .crop-handle {
+  position: absolute;
+  display: block;
+  z-index: 60;
+  background: #d9b68c;
+  border: 2px solid #fff;
+  width: 12px;
+  height: 12px;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+/* Corner handles */
+#cropOverlay .crop-handle.top-left {
+  top: -6px;
+  left: -6px;
+  cursor: nwse-resize;
+}
+
+#cropOverlay .crop-handle.top-right {
+  top: -6px;
+  right: -6px;
+  cursor: nesw-resize;
+}
+
+#cropOverlay .crop-handle.bottom-left {
+  bottom: -6px;
+  left: -6px;
+  cursor: nesw-resize;
+}
+
+#cropOverlay .crop-handle.bottom-right {
+  bottom: -6px;
+  right: -6px;
+  cursor: nwse-resize;
+}
+
+/* Side handles */
+#cropOverlay .crop-handle.top,
+#cropOverlay .crop-handle.bottom {
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+#cropOverlay .crop-handle.top {
+  top: -6px;
+}
+
+#cropOverlay .crop-handle.bottom {
+  bottom: -6px;
+}
+
+#cropOverlay .crop-handle.left,
+#cropOverlay .crop-handle.right {
+  top: 50%;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+#cropOverlay .crop-handle.left {
+  left: -6px;
+}
+
+#cropOverlay .crop-handle.right {
+  right: -6px;
+}
+.background-section,
+.healing-section {
+  display: none;
+}
+
+.background-section.active,
+.healing-section.active {
+  display: block;
+}
+/* FINAL RESHAPE PANEL VISIBILITY FIX */
+
+.reshape-section {
+  display: none !important;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.reshape-section.active {
+  display: flex !important;
+}
+
+.reshape-section .slider-control {
+  display: block;
+  width: 100%;
+}
+
+.reshape-section input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: var(--gold);
+}
+
+.resize-section,
+.straighten-section {
+  display: none;
+}
+
+.resize-section.active,
+.straighten-section.active {
+  display: block;
+}
+/* Hide Resize and Straighten unless explicitly selected */
+.resize-section:not(.active),
+.straighten-section:not(.active) {
+  display: none !important;
+}
+
+.resize-section.active,
+.straighten-section.active {
+  display: block !important;
+}
+
+.resize-section,
+.straighten-section {
+  display: none !important;
+}
+
+.resize-section.active,
+.straighten-section.active {
+  display: block !important;
 }
