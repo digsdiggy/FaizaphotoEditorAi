@@ -3061,7 +3061,7 @@ function showTool(tool) {
   });
 
   document.querySelectorAll(
-    ".tool-tabs, .tool-content, .filter-section, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
+   ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
@@ -3070,6 +3070,10 @@ function showTool(tool) {
     document.querySelector(".tool-tabs")?.classList.add("active");
     document.getElementById(tool)?.classList.add("active");
   }
+if (tool === "crop") {
+  document.querySelector(".crop-panel")?.classList.add("active");
+}
+  
 }
 
 // Main Tools Grid
