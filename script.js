@@ -686,9 +686,15 @@ $("rotate").onclick = () => {
     -temp.height / 2
   );
 
-  sourceCtx.restore();
+  
+   sourceCtx.restore();
+
+  healingStrokeBase = null;
+  reshapeBaseCanvas = null;
 
   render();
+
+  //refreshAfterTransform();
 };
 
 // FLIP
@@ -707,7 +713,36 @@ $("flip").onclick = () => {
   sourceCtx.drawImage(temp, 0, 0);
   sourceCtx.restore();
 
+
+  healingStrokeBase = null;
+  reshapeBaseCanvas = null;
+
   render();
+  //refreshAfterTransform();
+};
+// VERTICAL FLIP
+
+$("flipVertical").onclick = () => {
+  if (!imageLoaded) return;
+
+  snapshot();
+
+  const temp = cloneCanvas(source);
+
+  sourceCtx.clearRect(0, 0, source.width, source.height);
+
+  sourceCtx.save();
+  sourceCtx.translate(0, source.height);
+  sourceCtx.scale(1, -1);
+  sourceCtx.drawImage(temp, 0, 0);
+  sourceCtx.restore();
+ 
+
+  healingStrokeBase = null;
+  reshapeBaseCanvas = null;
+
+  render();
+  //refreshAfterTransform();
 };
 
 // CROP TO SELECTED RATIO
@@ -730,17 +765,7 @@ const cropHandles = [
   "bottom-left",
   "bottom-right"
 ];
-
-function showCropBox() {
-  if (!cropBox) return;
-
-  cropOverlay.style.left = cropBox.x + "px";
-  cropOverlay.style.top = cropBox.y + "px";
-  cropOverlay.style.width = cropBox.width + "px";
-  cropOverlay.style.height = cropBox.height + "px";
-  cropOverlay.classList.add("active");
-}
-
+///////////////////////////////////////
 function getCropBounds() {
   const canvasRect = canvas.getBoundingClientRect();
   const wrapRect = document.getElementById("canvasWrap").getBoundingClientRect();
@@ -752,7 +777,45 @@ function getCropBounds() {
     height: canvasRect.height
   };
 }
+//////////////////////////////
+function showCropBox() {
+  if (!cropBox) return;
 
+  // Keep the overlay fixed over the canvas wrapper
+  cropOverlay.style.left = "0px";
+  cropOverlay.style.top = "0px";
+  cropOverlay.style.width = "100%";
+  cropOverlay.style.height = "100%";
+
+  // Position the actual crop rectangle
+  const boxElement = cropOverlay.querySelector(".crop-box");
+
+  if (!boxElement) return;
+
+  boxElement.style.left = cropBox.x + "px";
+  boxElement.style.top = cropBox.y + "px";
+  boxElement.style.width = cropBox.width + "px";
+  boxElement.style.height = cropBox.height + "px";
+
+  cropOverlay.classList.add("active");
+}
+////////////////////////////////////////
+function closeCropPanel() {
+  const cropPanel = document.querySelector(".crop-panel");
+
+  if (cropPanel) {
+    cropPanel.classList.remove("active");
+    cropPanel.style.display = "none";
+  }
+
+  cropOverlay.classList.remove("active");
+  cropOverlay.style.display = "none";
+
+  cropBox = null;
+  cropAction = null;
+  cropStartBox = null;
+}
+////////////////////////////////////////////
 function startCrop() {
   if (!imageLoaded) return;
 
@@ -811,7 +874,7 @@ cropOverlay.addEventListener("pointermove", event => {
   }
 
   // Free resizing when Original is selected
-  else if (!cropRatio) {
+  else if (cropRatio === "free" || !Number.isFinite(Number(cropRatio))) {
     if (cropAction.includes("left")) {
       next.x = Math.max(bounds.left,
         Math.min(cropStartBox.x + cropStartBox.width - minSize,
@@ -841,7 +904,7 @@ cropOverlay.addEventListener("pointermove", event => {
 
   // Ratio-locked resizing
   else {
-    const ratio = cropRatio;
+    const ratio = Number(cropRatio);
 
     const isLeft = cropAction.includes("left");
     const isRight = cropAction.includes("right");
@@ -925,7 +988,18 @@ cropOverlay.addEventListener("pointermove", event => {
   cropBox = next;
   showCropBox();
 });
+////////////////////////////////////////
 
+cropOverlay.addEventListener("pointerup", () => {
+  cropAction = null;
+  cropStartBox = null;
+});
+
+cropOverlay.addEventListener("pointercancel", () => {
+  cropAction = null;
+  cropStartBox = null;
+});
+//////////////////////////////////
 function stopCropDrag() {
   cropAction = null;
   cropStartBox = null;
@@ -935,6 +1009,7 @@ cropOverlay.addEventListener("pointerup", stopCropDrag);
 cropOverlay.addEventListener("pointercancel", stopCropDrag);
 
 // APPLY CROP
+
 document.getElementById("crop").onclick = () => {
   if (!imageLoaded) return;
 
@@ -945,37 +1020,39 @@ document.getElementById("crop").onclick = () => {
 
   const bounds = getCropBounds();
 
+  // Convert the crop rectangle from wrapper coordinates
+  // into canvas coordinates.
   const scaleX = source.width / bounds.width;
   const scaleY = source.height / bounds.height;
 
   const x = (cropBox.x - bounds.left) * scaleX;
   const y = (cropBox.y - bounds.top) * scaleY;
-
   const width = cropBox.width * scaleX;
   const height = cropBox.height * scaleY;
 
-  if (width < 1 || height < 1) return;
+  const sx = Math.max(0, Math.round(x));
+  const sy = Math.max(0, Math.round(y));
+  const sw = Math.min(source.width - sx, Math.round(width));
+  const sh = Math.min(source.height - sy, Math.round(height));
+
+  if (sw < 1 || sh < 1) return;
 
   snapshot();
 
   const temp = cloneCanvas(source);
 
-  source.width = Math.round(width);
-  source.height = Math.round(height);
+  source.width = sw;
+  source.height = sh;
 
-  sourceCtx.clearRect(0, 0, source.width, source.height);
-
-  sourceCtx.drawImage(
-    temp,
-    x, y, width, height,
-    0, 0, source.width, source.height
-  );
+  sourceCtx.clearRect(0, 0, sw, sh);
+  sourceCtx.drawImage(temp, sx, sy, sw, sh, 0, 0, sw, sh);
 
   cropBox = null;
   cropOverlay.classList.remove("active");
 
   render();
 };
+
 // BEFORE / AFTER
 
 function showOriginal() {
@@ -1067,22 +1144,33 @@ $("resetAdjustments").onclick = resetAdjustments;
 
 // RESET ENTIRE PHOTO
 
+
+// RESET ENTIRE PHOTO TO ORIGINAL UPLOADED STATE
+
 $("reset").onclick = () => {
   if (!imageLoaded) return;
 
+  // Save current state so Undo can still work.
   snapshot();
 
-  // Restore the original photo.
+  // 1. Restore the original uploaded image.
   source.width = original.width;
   source.height = original.height;
+
   sourceCtx.clearRect(0, 0, source.width, source.height);
   sourceCtx.drawImage(original, 0, 0);
 
-  // Reset ordinary adjustments.
+  // 2. Reset all ordinary adjustments.
   settings = { ...defaults };
-  activeFilter = "original";
+  manualSettings = { ...defaults };
 
-  // Reset face beauty.
+  activeFilter = "original";
+  filterStrength = 100;
+
+  $("filterStrength").value = 100;
+  $("filterStrengthOut").textContent = "100%";
+
+  // 3. Reset face beauty.
   faceSettings = { skin: 0, teeth: 0, eyes: 0 };
   facePoints = [];
   faceDetected = false;
@@ -1096,20 +1184,23 @@ $("reset").onclick = () => {
   $("faceStatus").textContent = "NOT ANALYSED";
   faceMessage("Upload a photo to begin face analysis.");
 
-  // Reset background editing.
+  // 4. Reset background editing.
   backgroundMode = "original";
   subjectMaskCanvas = null;
+
   bgBlur.value = 0;
   bgBlurOut.textContent = "0";
+
   bgStatus.textContent = "READY";
   bgMessage.textContent = "Detect a subject to begin.";
 
-  // Reset portrait reshaping.
+  // 5. Reset portrait reshaping.
   reshapeEnabled = false;
   reshapeBaseCanvas = null;
 
   Object.values(reshapeControls).forEach(control => {
     control.value = 0;
+    control.disabled = true;
   });
 
   Object.values(reshapeOutputs).forEach(output => {
@@ -1118,20 +1209,36 @@ $("reset").onclick = () => {
 
   $("reshapeStatus").textContent = "DISABLED";
   $("enableReshape").textContent = "✧ Enable Reshaping";
+  $("enableReshape").disabled = true;
 
-  // Clear Healing Studio V2.
+  // 6. Reset Healing Studio.
   healingStrokes = [];
-  
   healingUndoStack = [];
   activeHealingStroke = null;
   healingStrokeBase = null;
+
   healingEnabled.checked = false;
   healingStatus.textContent = "READY";
 
-  // Update the editor.
+  // 7. Reset Resize controls.
+  resizeWidth.value = original.width;
+  resizeHeight.value = original.height;
+  resizeRatio = original.width / original.height;
+  lockAspect.checked = true;
+
+  // 8. Reset Straighten controls.
+  straightenAngle.value = 0;
+  straightenOut.textContent = "0°";
+  straightenOriginalCanvas = null;
+
+  // 9. Reset comparison mode.
+  isComparing = false;
+
+  // 10. Refresh all editor controls and canvas.
   syncControls();
   render();
 };
+
 // EXPORT FULL RESOLUTION EDIT
 
 $("download").onclick = () => {
@@ -1283,13 +1390,13 @@ async function loadFaceEngine() {
   }
 }
 
-async function analyseFace() {
+async function analyseFace(event) {
   if (!imageLoaded) {
     faceMessage("Upload a photo first.");
     return;
   }
 
-  const button = $("analyzeFace");
+const button = event.currentTarget;
 
   button.disabled = true;
   button.textContent = "Analysing...";
@@ -1303,7 +1410,8 @@ async function analyseFace() {
 
     facePoints = result.faceLandmarks || [];
     faceDetected = facePoints.length > 0;
-
+   
+$("enableReshape").disabled = !faceDetected;
     if (!faceDetected) {
       $("faceStatus").textContent = "NO FACE FOUND";
       faceMessage("No face was detected. Try a clearer portrait.");
@@ -1327,6 +1435,10 @@ async function analyseFace() {
     button.textContent = "✧ Analyse My Face";
   }
 }
+///////////////////////////////////////////
+$("analyzeFace").addEventListener("click", analyseFace);
+$("analyzeReshapeFace").addEventListener("click", analyseFace);
+////////////////////////////////////////////
 
 $("analyzeFace").addEventListener("click", analyseFace);
 
@@ -2223,18 +2335,20 @@ function applyPortraitReshape() {
   if (
     !reshapeEnabled ||
     !faceDetected ||
-    !facePoints ||
     !facePoints.length ||
     !reshapeBaseCanvas
   ) return;
 
   const face = facePoints[0];
+  const width = canvas.width;
+  const height = canvas.height;
 
+  // Create two working canvases.
   const workA = document.createElement("canvas");
   const workB = document.createElement("canvas");
 
-  workA.width = workB.width = canvas.width;
-  workA.height = workB.height = canvas.height;
+  workA.width = workB.width = width;
+  workA.height = workB.height = height;
 
   let sourceContext = workA.getContext("2d");
   let destinationContext = workB.getContext("2d");
@@ -2246,25 +2360,43 @@ function applyPortraitReshape() {
   const jawStrength = Number(reshapeControls.jaw.value);
   const noseStrength = Number(reshapeControls.nose.value);
 
+  // Get facial landmarks in image pixels.
   const leftCheek = getReshapePoint(face, 234);
   const rightCheek = getReshapePoint(face, 454);
-  const noseTip = getReshapePoint(face, 1);
 
-  // Apply a warp around a facial landmark.
-  function applyWarp(point, radius, strength) {
-    if (!point || !strength) return;
+  if (!leftCheek || !rightCheek) return;
 
-    destinationContext.clearRect(
-      0, 0, canvas.width, canvas.height
+  const faceWidth = Math.abs(rightCheek.x - leftCheek.x);
+  const faceCentre = (leftCheek.x + rightCheek.x) / 2;
+
+  // Apply an individual eye enlargement.
+  function enlargeEye(firstIndex, secondIndex) {
+    const first = getReshapePoint(face, firstIndex);
+    const second = getReshapePoint(face, secondIndex);
+
+    if (!first || !second || eyeStrength === 0) return;
+
+    const centre = {
+      x: (first.x + second.x) / 2,
+      y: (first.y + second.y) / 2
+    };
+
+    const eyeWidth = Math.hypot(
+      second.x - first.x,
+      second.y - first.y
     );
+
+    const radius = Math.max(8, eyeWidth * 1.5);
+
+    destinationContext.clearRect(0, 0, width, height);
 
     warpAroundPoint(
       sourceContext,
       destinationContext,
-      point.x,
-      point.y,
+      centre.x,
+      centre.y,
       radius,
-      strength
+      eyeStrength
     );
 
     const temporary = sourceContext;
@@ -2272,201 +2404,149 @@ function applyPortraitReshape() {
     destinationContext = temporary;
   }
 
-  // Calculate an eye's centre and width from its corners.
-  function getEyeGeometry(firstIndex, secondIndex) {
-    const first = getReshapePoint(face, firstIndex);
-    const second = getReshapePoint(face, secondIndex);
+  // Enlarge both eyes.
+  enlargeEye(263, 362);
+  enlargeEye(33, 133);
 
-    if (!first || !second) return null;
-
-    const eyeWidth = Math.hypot(
-      second.x - first.x,
-      second.y - first.y
+  // Apply face, jaw and nose refinements.
+  function applyShapeWarp() {
+    const image = sourceContext.getImageData(
+      0, 0, width, height
     );
 
-    return {
-      center: {
-        x: (first.x + second.x) / 2,
-        y: (first.y + second.y) / 2
-      },
-      radius: Math.max(8, eyeWidth * 1.5)
-    };
-  }
+    const output = destinationContext.createImageData(
+      width, height
+    );
 
-  // Find and enlarge each eye.
-  const leftEye = getEyeGeometry(263, 362);
-  const rightEye = getEyeGeometry(33, 133);
+    const src = image.data;
+    const dst = output.data;
 
-  if (leftEye) {
-    applyWarp(leftEye.center, leftEye.radius, eyeStrength);
-  }
+    dst.set(src);
 
-  if (rightEye) {
-    applyWarp(rightEye.center, rightEye.radius, eyeStrength);
-  }
+    function makePair(
+      leftIndex,
+      rightIndex,
+      strength,
+      amountFactor,
+      radiusXFactor,
+      radiusYFactor
+    ) {
+      const a = getReshapePoint(face, leftIndex);
+      const b = getReshapePoint(face, rightIndex);
 
-  // Face slimming and jaw 
-// ======================================
-// IMPROVED FACE, JAW AND NOSE RESHAPING
-// ======================================
+      if (!a || !b || strength === 0) return [];
 
-function applyShapeWarp() {
-  const width = canvas.width;
-  const height = canvas.height;
+      const amount =
+        faceWidth * amountFactor * strength / 100;
 
-  const image = sourceContext.getImageData(
-    0, 0, width, height
-  );
+      return [a, b].map(point => ({
+        x: point.x,
+        y: point.y,
+        direction: point.x < faceCentre ? 1 : -1,
+        amount,
+        radiusX: Math.max(1, faceWidth * radiusXFactor),
+        radiusY: Math.max(1, faceWidth * radiusYFactor)
+      }));
+    }
 
-  const output = destinationContext.createImageData(
-    width, height
-  );
+    const anchors = [
+      // Cheek slimming.
+      ...makePair(
+        234, 454, slimStrength,
+        0.045, 0.16, 0.19
+      ),
 
-  const src = image.data;
-  const dst = output.data;
+      // Jawline refinement.
+      ...makePair(
+        172, 397, jawStrength,
+        0.027, 0.12, 0.13
+      ),
 
-  // Start with an unchanged copy of the image.
-  dst.set(src);
+      // Nose refinement.
+      ...makePair(
+        98, 327, noseStrength,
+        0.013, 0.055, 0.075
+      )
+    ];
 
-  const leftCheekPoint = getReshapePoint(face, 234);
-  const rightCheekPoint = getReshapePoint(face, 454);
+    if (!anchors.length) return;
 
-  if (!leftCheekPoint || !rightCheekPoint) return;
+    const topPoint = getReshapePoint(face, 10);
+    const chinPoint = getReshapePoint(face, 152);
 
-  const faceWidth = Math.abs(
-    rightCheekPoint.x - leftCheekPoint.x
-  );
+    const minX = Math.max(
+      0, Math.floor(faceCentre - faceWidth * 0.65)
+    );
 
-  const faceCentre = (
-    leftCheekPoint.x + rightCheekPoint.x
-  ) / 2;
+    const maxX = Math.min(
+      width - 1,
+      Math.ceil(faceCentre + faceWidth * 0.65)
+    );
 
-  // Build a pair of landmarks that pull towards
-  // the centre of the face.
-  function makePair(leftIndex, rightIndex, strength,
-                    amountFactor, radiusXFactor,
-                    radiusYFactor) {
-    const a = getReshapePoint(face, leftIndex);
-    const b = getReshapePoint(face, rightIndex);
+    const minY = Math.max(
+      0, Math.floor(topPoint ? topPoint.y : 0)
+    );
 
-    if (!a || !b || strength === 0) return [];
+    const maxY = Math.min(
+      height - 1,
+      Math.ceil(chinPoint ? chinPoint.y : height)
+    );
 
-    const amount =
-      faceWidth * amountFactor * strength / 100;
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        let displacement = 0;
 
-    return [a, b].map(point => ({
-      x: point.x,
-      y: point.y,
-      direction: point.x < faceCentre ? 1 : -1,
-      amount,
-      radiusX: faceWidth * radiusXFactor,
-      radiusY: faceWidth * radiusYFactor
-    }));
-  }
+        for (const anchor of anchors) {
+          const dx = x - anchor.x;
+          const dy = y - anchor.y;
 
-  // Each tool has its own region and strength.
-  const anchors = [
-    // Slim the cheeks gently.
-    ...makePair(
-      234, 454, slimStrength,
-      0.045, 0.16, 0.19
-    ),
+          const nx = dx / anchor.radiusX;
+          const ny = dy / anchor.radiusY;
 
-    // Refine the lower jaw separately.
-    ...makePair(
-      172, 397, jawStrength,
-      0.027, 0.12, 0.13
-    ),
+          const falloff = Math.exp(
+            -0.5 * (nx * nx + ny * ny)
+          );
 
-    // Narrow the nose around its sides,
-    // rather than pushing only the nose tip.
-    ...makePair(
-      98, 327, noseStrength,
-      0.013, 0.055, 0.075
-    )
-  ];
+          displacement +=
+            anchor.direction *
+            anchor.amount *
+            falloff;
+        }
 
-  if (!anchors.length) return;
-
-  // Process the facial area rather than the whole photo.
-  const topPoint = getReshapePoint(face, 10);
-  const chinPoint = getReshapePoint(face, 152);
-
-  const minX = Math.max(
-    0, Math.floor(faceCentre - faceWidth * 0.65)
-  );
-
-  const maxX = Math.min(
-    width - 1,
-    Math.ceil(faceCentre + faceWidth * 0.65)
-  );
-
-  const minY = Math.max(
-    0,
-    Math.floor(topPoint ? topPoint.y : 0)
-  );
-
-  const maxY = Math.min(
-    height - 1,
-    Math.ceil(chinPoint ? chinPoint.y : height)
-  );
-
-  // Inverse-map the pixels to create a smooth warp.
-  for (let y = minY; y <= maxY; y++) {
-    for (let x = minX; x <= maxX; x++) {
-      let displacement = 0;
-
-      for (const anchor of anchors) {
-        const dx = x - anchor.x;
-        const dy = y - anchor.y;
-
-        const nx = dx / anchor.radiusX;
-        const ny = dy / anchor.radiusY;
-
-        const falloff = Math.exp(
-          -0.5 * (nx * nx + ny * ny)
+        const sx = Math.max(
+          0, Math.min(width - 1, x - displacement)
         );
 
-        displacement +=
-          anchor.direction *
-          anchor.amount *
-          falloff;
-      }
+        const x0 = Math.floor(sx);
+        const x1 = Math.min(width - 1, x0 + 1);
+        const fraction = sx - x0;
 
-      const sx = Math.max(
-        0, Math.min(width - 1, x - displacement)
-      );
+        const p0 = (y * width + x0) * 4;
+        const p1 = (y * width + x1) * 4;
+        const target = (y * width + x) * 4;
 
-      const x0 = Math.floor(sx);
-      const x1 = Math.min(width - 1, x0 + 1);
-      const fraction = sx - x0;
-
-      const p0 = (y * width + x0) * 4;
-      const p1 = (y * width + x1) * 4;
-      const target = (y * width + x) * 4;
-
-      for (let channel = 0; channel < 4; channel++) {
-        dst[target + channel] =
-          src[p0 + channel] * (1 - fraction) +
-          src[p1 + channel] * fraction;
+        for (let channel = 0; channel < 4; channel++) {
+          dst[target + channel] =
+            src[p0 + channel] * (1 - fraction) +
+            src[p1 + channel] * fraction;
+        }
       }
     }
+
+    destinationContext.putImageData(output, 0, 0);
+
+    const temporary = sourceContext;
+    sourceContext = destinationContext;
+    destinationContext = temporary;
   }
 
-  destinationContext.putImageData(output, 0, 0);
+  applyShapeWarp();
 
-  // Swap the working canvases for the next operation.
-  const temporary = sourceContext;
-  sourceContext = destinationContext;
-  destinationContext = temporary;
-}
-
-applyShapeWarp();
-
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  // Display the finished reshaped image.
+  ctx.clearRect(0, 0, width, height);
   ctx.drawImage(sourceContext.canvas, 0, 0);
 }
+
 
 // Integrate with the existing editor.
 render = function () {
@@ -2482,14 +2562,19 @@ render = function () {
 document
   .getElementById("enableReshape")
   .addEventListener("click", () => {
+
     if (!faceDetected || !facePoints.length) {
       document.getElementById("reshapeStatus").textContent =
         "ANALYSE FACE FIRST";
-
       return;
     }
 
     reshapeEnabled = !reshapeEnabled;
+
+    // Unlock or lock all four sliders.
+    Object.values(reshapeControls).forEach(control => {
+      control.disabled = !reshapeEnabled;
+    });
 
     document.getElementById("reshapeStatus").textContent =
       reshapeEnabled ? "ACTIVE" : "DISABLED";
@@ -3363,16 +3448,136 @@ document.querySelectorAll(".tool-icon").forEach(button => {
 
 /////////////
 // FAIZA PHOTO EDITOR - FILTER CATEGORY NAVIGATION
-
 const filtersTool = document.querySelector(
   '.tool-icon[data-tool="filters"]'
 );
 
 if (filtersTool) {
   filtersTool.addEventListener("click", () => {
+
+    const cropPanel = document.querySelector(".crop-panel");
+    cropPanel?.classList.remove("active");
+
+    closeCropPanel();
+
     document.querySelector(".filter-section")?.classList.add("active");
+
   });
 }
+//////////////////////////////////////////////
+const backgroundTool = document.querySelector(
+  '.tool-icon[data-tool="background"]'
+);
+
+if (backgroundTool) {
+  backgroundTool.addEventListener("click", () => {
+    closeCropPanel();
+
+    document.querySelector(".background-section")
+      ?.classList.add("active");
+  });
+}
+
+const healingTool = document.querySelector(
+  '.tool-icon[data-tool="healing"]'
+);
+
+if (healingTool) {
+  healingTool.addEventListener("click", () => {
+    closeCropPanel();
+
+    document.querySelector(".healing-section")
+      ?.classList.add("active");
+  });
+}
+
+const reshapeTool = document.querySelector(
+  '.tool-icon[data-tool="reshape"]'
+);
+
+if (reshapeTool) {
+  reshapeTool.addEventListener("click", () => {
+    closeCropPanel();
+
+    document.querySelector(".reshape-section")
+      ?.classList.add("active");
+  });
+}
+
+
+
+
+// ======================================
+// ONE ACTIVE TOOL PANEL AT A TIME
+// ======================================
+
+
+function showEditorPanel(panelSelector) {
+
+  // Hide every editor panel.
+  document.querySelectorAll(
+    ".crop-panel, " +
+    ".resize-section, " +
+    ".straighten-section, " +
+    ".tool-content, " +
+    ".filter-section, " +
+    ".background-section, " +
+    ".healing-section, " +
+    ".reshape-section, " +
+    ".face-section, " +
+    ".retouch-section, " +
+    "#light, #colour, #beauty"
+  ).forEach(panel => {
+    panel.classList.remove("active");
+  });
+
+  // Close crop interaction.
+  closeCropPanel();
+
+  // Open only the selected panel.
+  const selectedPanel = document.querySelector(panelSelector);
+
+  if (selectedPanel) {
+    selectedPanel.classList.add("active");
+  }
+}
+
+// RESIZE
+document.querySelector('[data-tool="resize"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".resize-section");
+  });
+
+// STRAIGHTEN
+document.querySelector('[data-tool="straighten"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".straighten-section");
+  });
+// Filters
+document.querySelector('[data-tool="filters"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".filter-section");
+  });
+
+// Background
+document.querySelector('[data-tool="background"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".background-section");
+  });
+
+// Healing
+document.querySelector('[data-tool="healing"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".healing-section");
+  });
+
+// Reshape
+document.querySelector('[data-tool="reshape"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".reshape-section");
+  });
+
+///////////////////////////////////////////
 
 // Show only the selected filter category
 document.querySelectorAll(".filter-category-btn").forEach(button => {
@@ -3391,3 +3596,192 @@ document.querySelectorAll(".filter-category-btn").forEach(button => {
     });
   });
 });
+
+// ======================================
+// FAIZA PHOTO EDITOR - RESIZE & STRAIGHTEN
+// ======================================
+
+// RESIZE: Keep original proportions when locked.
+const resizeWidth = document.getElementById("resizeWidth");
+const resizeHeight = document.getElementById("resizeHeight");
+const lockAspect = document.getElementById("lockAspect");
+
+let resizeRatio = 1;
+
+function updateResizeDimensions() {
+  if (!imageLoaded) return;
+
+  resizeWidth.value = source.width;
+  resizeHeight.value = source.height;
+  resizeRatio = source.width / source.height;
+}
+
+resizeWidth.addEventListener("input", () => {
+  if (!lockAspect.checked || !resizeRatio) return;
+  resizeHeight.value = Math.max(
+    1,
+    Math.round(Number(resizeWidth.value) / resizeRatio)
+  );
+});
+
+resizeHeight.addEventListener("input", () => {
+  if (!lockAspect.checked || !resizeRatio) return;
+  resizeWidth.value = Math.max(
+    1,
+    Math.round(Number(resizeHeight.value) * resizeRatio)
+  );
+});
+
+// Update dimensions when a photo is uploaded.
+const resizeUpload = document.getElementById("upload");
+
+resizeUpload.addEventListener("change", () => {
+  setTimeout(updateResizeDimensions, 100);
+});
+
+// Resize presets.
+document.querySelectorAll("[data-resize-preset]").forEach(button => {
+  button.addEventListener("click", () => {
+    if (!imageLoaded) return;
+
+    const preset = button.dataset.resizePreset;
+
+    if (preset === "original") {
+      updateResizeDimensions();
+      return;
+    }
+
+    const maxSide = Number(preset);
+    const scale = maxSide / Math.max(source.width, source.height);
+
+    resizeWidth.value = Math.round(source.width * scale);
+    resizeHeight.value = Math.round(source.height * scale);
+  });
+});
+
+// Apply resize.
+document.getElementById("applyResize").addEventListener("click", () => {
+  if (!imageLoaded) return;
+
+  const width = Math.round(Number(resizeWidth.value));
+  const height = Math.round(Number(resizeHeight.value));
+
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > 12000 ||
+    height > 12000
+  ) {
+    alert("Please enter valid dimensions between 1 and 12000 pixels.");
+    return;
+  }
+
+  snapshot();
+
+  const temp = cloneCanvas(source);
+
+  source.width = width;
+  source.height = height;
+
+  sourceCtx.clearRect(0, 0, width, height);
+  sourceCtx.drawImage(temp, 0, 0, width, height);
+
+  resizeRatio = width / height;
+  render();
+});
+
+// Reset resize fields to the current image dimensions.
+document.getElementById("resetResize").addEventListener("click", () => {
+  updateResizeDimensions();
+});
+
+
+// STRAIGHTEN
+const straightenAngle = document.getElementById("straightenAngle");
+const straightenOut = document.getElementById("straightenOut");
+let straightenOriginalCanvas = null;
+straightenAngle.addEventListener("input", () => {
+  straightenOut.textContent = `${straightenAngle.value}°`;
+});
+
+document.querySelectorAll("[data-straighten]").forEach(button => {
+  button.addEventListener("click", () => {
+    straightenAngle.value = button.dataset.straighten;
+    straightenOut.textContent = `${straightenAngle.value}°`;
+  });
+});
+
+// Apply rotation with expanded canvas to avoid clipping.
+document.getElementById("applyStraighten").addEventListener("click", () => {
+  if (!imageLoaded) return;
+
+  const angle = Number(straightenAngle.value);
+
+  if (!Number.isFinite(angle)) return;
+
+  if (angle === 0) return;
+if (!straightenOriginalCanvas) {
+  straightenOriginalCanvas = cloneCanvas(source);
+}
+  snapshot();
+
+  const temp = cloneCanvas(source);
+  const radians = angle * Math.PI / 180;
+
+  const newWidth = Math.ceil(
+    Math.abs(temp.width * Math.cos(radians)) +
+    Math.abs(temp.height * Math.sin(radians))
+  );
+
+  const newHeight = Math.ceil(
+    Math.abs(temp.width * Math.sin(radians)) +
+    Math.abs(temp.height * Math.cos(radians))
+  );
+
+  source.width = newWidth;
+  source.height = newHeight;
+
+  sourceCtx.save();
+  sourceCtx.translate(newWidth / 2, newHeight / 2);
+  sourceCtx.rotate(radians);
+  sourceCtx.drawImage(
+    temp,
+    -temp.width / 2,
+    -temp.height / 2
+  );
+
+
+    sourceCtx.restore();
+
+  healingStrokeBase = null;
+  reshapeBaseCanvas = null;
+  straightenAngle.value = 0;
+  straightenOut.textContent = "0°";
+
+
+  render();
+
+});
+
+document.getElementById("resetStraighten").addEventListener("click", () => {
+
+  // Reset the slider and displayed angle.
+  straightenAngle.value = 0;
+  straightenOut.textContent = "0°";
+
+  // Restore the original photo if a rotation was applied.
+  if (straightenOriginalCanvas && imageLoaded) {
+    const temp = cloneCanvas(straightenOriginalCanvas);
+
+    source.width = temp.width;
+    source.height = temp.height;
+
+    sourceCtx.clearRect(0, 0, source.width, source.height);
+    sourceCtx.drawImage(temp, 0, 0);
+
+    render();
+  }
+});
+
