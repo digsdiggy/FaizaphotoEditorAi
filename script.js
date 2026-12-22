@@ -767,11 +767,7 @@ function startCrop() {
   showCropBox();
 }
 
-document.getElementById("crop").onclick = () => {
-  if (!imageLoaded) return;
 
-  startCrop();
-};
 
 cropOverlay.addEventListener("pointerdown", event => {
   if (!cropBox) return;
@@ -800,40 +796,65 @@ cropOverlay.addEventListener("pointermove", event => {
   const bounds = getCropBounds();
   const next = { ...cropStartBox };
 
+  const minSize = 30;
+  const rightEdge = bounds.left + bounds.width;
+  const bottomEdge = bounds.top + bounds.height;
+
+  // MOVE ENTIRE CROP
   if (cropAction === "move") {
     next.x = Math.max(bounds.left,
-      Math.min(bounds.left + bounds.width - next.width,
-      cropStartBox.x + dx));
+      Math.min(rightEdge - next.width, cropStartBox.x + dx));
 
     next.y = Math.max(bounds.top,
-      Math.min(bounds.top + bounds.height - next.height,
-      cropStartBox.y + dy));
-  } else {
-    if (cropAction.includes("right")) {
-      next.width = Math.max(30, Math.min(
+      Math.min(bottomEdge - next.height, cropStartBox.y + dy));
+  }
+
+  // LEFT EDGE
+  if (cropAction.includes("left")) {
+    next.x = Math.max(
+      bounds.left,
+      Math.min(
+        cropStartBox.x + cropStartBox.width - minSize,
+        cropStartBox.x + dx
+      )
+    );
+
+    next.width = cropStartBox.x + cropStartBox.width - next.x;
+  }
+
+  // RIGHT EDGE
+  if (cropAction.includes("right")) {
+    next.width = Math.max(
+      minSize,
+      Math.min(
         cropStartBox.width + dx,
-        bounds.left + bounds.width - cropStartBox.x
-      ));
-    }
+        rightEdge - cropStartBox.x
+      )
+    );
+  }
 
-    if (cropAction.includes("left")) {
-      const newWidth = Math.max(30, cropStartBox.width - dx);
-      next.x = cropStartBox.x + cropStartBox.width - newWidth;
-      next.width = newWidth;
-    }
+  // TOP EDGE
+  if (cropAction.includes("top")) {
+    next.y = Math.max(
+      bounds.top,
+      Math.min(
+        cropStartBox.y + cropStartBox.height - minSize,
+        cropStartBox.y + dy
+      )
+    );
 
-    if (cropAction.includes("bottom")) {
-      next.height = Math.max(30, Math.min(
+    next.height = cropStartBox.y + cropStartBox.height - next.y;
+  }
+
+  // BOTTOM EDGE
+  if (cropAction.includes("bottom")) {
+    next.height = Math.max(
+      minSize,
+      Math.min(
         cropStartBox.height + dy,
-        bounds.top + bounds.height - cropStartBox.y
-      ));
-    }
-
-    if (cropAction.includes("top")) {
-      const newHeight = Math.max(30, cropStartBox.height - dy);
-      next.y = cropStartBox.y + cropStartBox.height - newHeight;
-      next.height = newHeight;
-    }
+        bottomEdge - cropStartBox.y
+      )
+    );
   }
 
   cropBox = next;
@@ -850,7 +871,12 @@ cropOverlay.addEventListener("pointercancel", stopCropDrag);
 
 // APPLY CROP
 document.getElementById("crop").onclick = () => {
-  if (!imageLoaded || !cropBox) return;
+  if (!imageLoaded) return;
+
+  if (!cropBox) {
+    startCrop();
+    return;
+  }
 
   const bounds = getCropBounds();
 
@@ -3192,20 +3218,33 @@ function showTool(tool) {
     icon.classList.toggle("active", icon.dataset.tool === tool);
   });
 
+  // Hide all editing panels
   document.querySelectorAll(
-   ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
+    ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
 
+  // Hide crop selection when changing tools
+  if (tool !== "crop") {
+    cropOverlay.classList.remove("active");
+    cropBox = null;
+  }
+
+  // Show selected editing panel
   if (["light", "colour", "beauty"].includes(tool)) {
     document.querySelector(".tool-tabs")?.classList.add("active");
     document.getElementById(tool)?.classList.add("active");
   }
-if (tool === "crop") {
-  document.querySelector(".crop-panel")?.classList.add("active");
+
+  if (tool === "crop") {
+  const cropPanel = document.querySelector(".crop-panel");
+
+  if (cropPanel) {
+    cropPanel.style.display = "block";
+    cropPanel.classList.add("active");
+  }
 }
-  
 }
 
 // Main Tools Grid
@@ -3216,15 +3255,30 @@ document.querySelectorAll(".tool-icon").forEach(button => {
 });
 
 // Light, Colour and Beauty tabs
+// Light, Colour and Beauty tabs
 document.querySelectorAll(".tab").forEach(button => {
   button.addEventListener("click", () => {
+
+    // Hide Crop panel and selection
+    const cropPanel = document.querySelector(".crop-panel");
+    if (cropPanel) {
+      cropPanel.classList.remove("active");
+      cropPanel.style.display = "none";
+    }
+
+    cropOverlay.classList.remove("active");
+    cropBox = null;
+
+    // Update selected tab
     document.querySelectorAll(".tab").forEach(tab => {
       tab.classList.toggle("active", tab === button);
     });
 
+    // Show selected editing controls
     toolPanels.forEach(panel => {
       panel.classList.toggle("active", panel.id === button.dataset.tab);
     });
+
   });
 });
 // FAIZA PHOTO EDITOR - TOOLS GRID CONNECTIONS
