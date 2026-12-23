@@ -40,7 +40,7 @@
             <label for="upload" class="primary-btn">Choose Photo</label>
           </div>
           <canvas id="photoCanvas"></canvas>
-          
+          <div id="textLayer" class="text-layer"></div>
           <div id="cropOverlay" class="crop-overlay">
               <div class="crop-box"></div>
   <span class="crop-handle top-left"></span>
@@ -131,6 +131,14 @@
       <span>◎</span>
       <small>Reshape</small>
     </button>
+    <button class="tool-icon" type="button" data-tool="text">
+  <span>T</span>
+  <small>Text</small>
+</button>
+    <button class="tool-icon creative-tool" data-tool="creative" type="button">
+  <span class="tool-icon-symbol">🎨</span>
+        <small>Creative Studio</small>
+</button>
   </div>
 </div>
 
@@ -214,7 +222,234 @@ max="180"
   <button id="resetStraighten" type="button">Reset Straighten</button>
 
 </div>
+<!-- TEXT EDITOR PANEL -->
 
+<div class="text-section">
+
+  <h3>Text Studio</h3>
+  <p class="hint">Create and customise beautiful text for your photographs.</p>
+
+  <h4>Add Text</h4>
+
+  <textarea
+    id="photoText"
+    placeholder="Type your text here..."
+    rows="3"
+  ></textarea>
+
+  <button id="addText" type="button">Add Text</button>
+
+  <h4>Text Formatting</h4>
+
+  <div class="slider-control">
+    <label for="textFont">Font Style</label>
+    <select id="textFont">
+      <option value="Arial">Arial</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Verdana">Verdana</option>
+      <option value="Times New Roman">Times New Roman</option>
+      <option value="Courier New">Courier New</option>
+    </select>
+  </div>
+
+  <div class="slider-control">
+    <label for="textSize">Text Size</label>
+    <input id="textSize" type="range" min="12" max="120" value="40">
+  </div>
+
+  <div class="slider-control">
+    <label for="textColour">Text Colour</label>
+    <input id="textColour" type="color" value="#ffffff">
+  </div>
+
+  <div class="slider-control">
+    <label for="textCase">Letter Case</label>
+    <select id="textCase">
+      <option value="normal">Normal</option>
+      <option value="uppercase">UPPERCASE</option>
+      <option value="lowercase">lowercase</option>
+    </select>
+  </div>
+
+  <div class="slider-control">
+    <label for="textAlign">Text Alignment</label>
+    <select id="textAlign">
+      <option value="left">Left</option>
+      <option value="center">Centre</option>
+      <option value="right">Right</option>
+    </select>
+  </div>
+
+  <label class="toggle">
+    <input id="textBold" type="checkbox">
+    <span>Bold</span>
+  </label>
+
+  <label class="toggle">
+    <input id="textItalic" type="checkbox">
+    <span>Italic</span>
+  </label>
+
+  <h4>Text Background</h4>
+
+  <div class="slider-control">
+    <label for="textBackground">Background Colour</label>
+    <input id="textBackground" type="color" value="#000000">
+  </div>
+
+  <label class="toggle">
+    <input id="textBackgroundTransparent" type="checkbox" checked>
+    <span>Transparent Background</span>
+  </label>
+
+  <h4>Text Border</h4>
+
+  <div class="slider-control">
+    <label for="textBorderColour">Border Colour</label>
+    <input id="textBorderColour" type="color" value="#ffffff">
+  </div>
+
+  <div class="slider-control">
+    <label for="textBorderWidth">Border Thickness</label>
+    <input id="textBorderWidth" type="range" min="0" max="20" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label for="textBorderStyle">Border Style</label>
+    <select id="textBorderStyle">
+      <option value="solid">Solid</option>
+      <option value="dashed">Dashed</option>
+      <option value="dotted">Dotted</option>
+    </select>
+  </div>
+
+  <div class="slider-control">
+    <label for="textRadius">Corner Roundness</label>
+    <input id="textRadius" type="range" min="0" max="50" value="0">
+  </div>
+
+  <button id="deleteText" type="button">Delete Selected Text</button>
+
+  <hr>
+
+  <h3>Shapes Studio</h3>
+  <p class="hint">Add shapes with editable text to your photographs.</p>
+
+  <div class="slider-control">
+    <label for="shapeType">Choose Shape</label>
+    <select id="shapeType">
+      <option value="rectangle">Rectangle</option>
+      <option value="rounded">Rounded Rectangle</option>
+      <option value="circle">Circle</option>
+      <option value="ellipse">Ellipse</option>
+      <option value="speech">Speech Bubble</option>
+      <option value="banner">Banner</option>
+    </select>
+  </div>
+
+  <div class="slider-control">
+    <label for="shapeFill">Shape Background</label>
+    <input id="shapeFill" type="color" value="#c49b70">
+  </div>
+
+  <div class="slider-control">
+    <label for="shapeBorderColour">Shape Border Colour</label>
+    <input id="shapeBorderColour" type="color" value="#ffffff">
+  </div>
+
+  <div class="slider-control">
+    <label for="shapeBorderWidth">Shape Border Thickness</label>
+    <input id="shapeBorderWidth" type="range" min="0" max="20" value="2">
+  </div>
+
+  <div class="slider-control">
+    <label for="shapeBorderStyle">Shape Border Style</label>
+    <select id="shapeBorderStyle">
+      <option value="solid">Solid</option>
+      <option value="dashed">Dashed</option>
+      <option value="dotted">Dotted</option>
+    </select>
+  </div>
+
+  <div class="slider-control">
+    <label for="shapeRadius">Shape Corner Roundness</label>
+    <input id="shapeRadius" type="range" min="0" max="100" value="12">
+  </div>
+
+  <button id="addShape" type="button">Add Shape</button>
+  <button id="deleteShape" type="button">Delete Selected Shape</button>
+
+</div>
+
+
+<div class="creative-section">
+
+  <hr>
+
+  <h3>Creative Studio</h3>
+  <p class="hint">Decorate your photographs with beautiful built-in designs.</p>
+
+  <h4>Choose a Collection</h4>
+
+  <div class="slider-control">
+    <label for="creativeCategory">Design Category</label>
+    <select id="creativeCategory">
+      <option value="stickers">Stickers</option> 
+      <option value="floral-frames">Floral Frames</option>
+      <option value="vintage-frames">Vintage Frames</option>
+      <option value="flowers">Flowers & Decorative Corners</option>
+      <option value="backgrounds">Backgrounds</option>
+      </select>
+  </div>
+
+  <h4>Built-in Designs</h4>
+
+  <div id="creativeAssets" class="creative-assets">
+    <p class="hint">Choose a collection to explore its designs.</p>
+  </div>
+
+  <hr>
+
+  <h4>Selected Decoration</h4>
+
+  <div class="slider-control">
+    <label for="creativeSize">Size</label>
+    <input id="creativeSize" type="range" min="20" max="300" value="100">
+  </div>
+
+  <div class="slider-control">
+    <label for="creativeRotation">Rotation</label>
+    <input id="creativeRotation" type="range" min="-180" max="180" value="0">
+  </div>
+
+  <button id="duplicateCreative" type="button">Duplicate Decoration</button>
+  <button id="deleteCreative" type="button">Delete Decoration</button>
+<hr>
+
+<h4>Position</h4>
+<p class="hint">Arrange your decorations in layers.</p>
+
+<div class="creative-position-controls">
+ 
+  <button id="creativeForward" type="button">
+    Bring Forward
+  </button>
+
+  <button id="creativeBackward" type="button">
+    Send Backward
+  </button>
+
+  <button id="creativeToFront" type="button">
+    Bring to Front
+  </button>
+
+  <button id="creativeToBack" type="button">
+    Send to Back
+  </button>
+</div>
+</div>
+
+        
 <div class="tool-tabs">
           <button class="tab active" data-tab="light">Light</button>
           <button class="tab" data-tab="colour">Colour</button>
