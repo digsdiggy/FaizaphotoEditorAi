@@ -133,11 +133,11 @@ button, select { font: inherit; cursor: pointer; }
   position: relative;
 }
 
-.upload-screen { text-align: center; padding: 25px; }
+.upload-screen { text-align: center; padding: 25px; align-items: center;}
 
 .upload-symbol { font-size: 54px; color: var(--gold); }
 
-.upload-screen h2 {
+.upload-screen h2 {ext-align: center;
   font: 500 25px 'Playfair Display', serif;
 }
 
@@ -2167,4 +2167,97 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
 .resize-section.active,
 .straighten-section.active {
   display: block !important;
+}
+
+/* CENTRE UPLOAD SCREEN CONTENT */
+
+.upload-screen {
+  width: 100%;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 25px;
+  margin: auto;
+}
+
+.upload-screen h2,
+.upload-screen p {
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.upload-screen .primary-btn {
+  display: inline-block;
+  margin: 15px auto 0;
+}
+
+.canvas-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.upload-screen {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  margin: 0 auto;
+}
+
+.upload-screen h2,
+.upload-screen p {
+  width: 100%;
+  text-align: center;
+}
+
+.upload-screen .primary-btn {
+  align-self: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+.canvas-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+#uploadScreen {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+}
+
+#uploadScreen .upload-symbol,
+#uploadScreen h2,
+#uploadScreen .primary-btn {
+  display: block;
+  text-align: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#uploadScreen h2 {
+  width: 100%;
+}
+
+#uploadScreen .primary-btn {
+  margin-top: 15px;
 }
