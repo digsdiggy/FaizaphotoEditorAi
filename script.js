@@ -1,9 +1,31 @@
 
 const canvas = document.getElementById("photoCanvas");
+// Select the photo as an editable layer.
+const textLayer = document.getElementById("textLayer");
+textLayer.addEventListener("click", event => {
+  if (!imageLoaded) return;
+
+  // Only select the photo when clicking empty overlay space.
+  if (event.target !== textLayer) return;
+
+  selectedLayer = "photo";
+  selectedCreativeId = null;
+  selectedTextId = null;
+  selectedShapeId = null;
+
+  document.querySelectorAll(
+    ".text-box, .shape-box, .creative-box"
+  ).forEach(box => {
+    box.classList.remove("selected");
+  });
+});
 const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
 const source = document.createElement("canvas");
 const sourceCtx = source.getContext("2d", { willReadFrequently: true });
+// Stores the fully edited photograph for layer rendering.
+const processedPhoto = document.createElement("canvas");
+const processedPhotoCtx = processedPhoto.getContext("2d");
 
 const original = document.createElement("canvas");
 const originalCtx = original.getContext("2d");
@@ -16,6 +38,15 @@ let activeFilter = "original";
 let history = [];
 let future = [];
 let isComparing = false;
+// TEXT STUDIO DATA
+// TEXT STUDIO DATA
+let textItems = [];
+let selectedTextId = null;
+let nextTextId = 1;
+let includeTextInRender = false;
+
+
+const canvasWrap = document.getElementById("canvasWrap");
 
 const defaults = {
   brightness: 100,
@@ -141,6 +172,11 @@ upload.addEventListener("change", e => {
 
       original.width = width;
       original.height = height;
+      // Reset the photo layer for the newly uploaded image.
+photoLayer.x = 0;
+photoLayer.y = 0;
+photoLayer.width = width;
+photoLayer.height = height;
 
       sourceCtx.drawImage(img, 0, 0, width, height);
       originalCtx.drawImage(img, 0, 0, width, height);
@@ -160,7 +196,7 @@ $("filterStrengthOut").textContent = "100%";
       canvas.width = width;
       canvas.height = height;
       canvas.style.display = "block";
-
+syncTextLayer();
       uploadScreen.style.display = "none";
 
       $("imageStatus").textContent = "IMAGE LOADED";
@@ -626,8 +662,17 @@ function render() {
     workCtx.filter = "none";
   }
 
-  ctx.drawImage(work, 0, 0);
+// Save the fully adjusted photo before adding visual effects.
+processedPhoto.width = w;
+processedPhoto.height = h;
 
+processedPhotoCtx.clearRect(0, 0, w, h);
+processedPhotoCtx.drawImage(work, 0, 0);
+
+// Initialise the photo's position and size.
+if (!photoLayer.width) photoLayer.width = w;
+if (!photoLayer.height) photoLayer.height = h;
+  
   // Glow effect
   if (settings.glow > 0) {
     const glow = document.createElement("canvas");
@@ -639,16 +684,16 @@ function render() {
     gctx.filter = "blur(12px)";
     gctx.drawImage(work, 0, 0);
 
-    ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    ctx.globalAlpha = settings.glow / 300;
-    ctx.drawImage(glow, 0, 0);
-    ctx.restore();
+    processedPhotoCtx.save();
+processedPhotoCtx.globalCompositeOperation = "screen";
+processedPhotoCtx.globalAlpha = settings.glow / 300;
+processedPhotoCtx.drawImage(glow, 0, 0);
+processedPhotoCtx.restore();
   }
 
-  // Vignette
+   // Vignette
   if (settings.vignette > 0) {
-    const gradient = ctx.createRadialGradient(
+    const gradient = processedPhotoCtx.createRadialGradient(
       w / 2, h / 2, Math.min(w, h) * 0.2,
       w / 2, h / 2, Math.max(w, h) * 0.72
     );
@@ -659,11 +704,1912 @@ function render() {
       `rgba(0,0,0,${settings.vignette / 100})`
     );
 
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
+    processedPhotoCtx.fillStyle = gradient;
+    processedPhotoCtx.fillRect(0, 0, w, h);
   }
+  
+// Draw the complete edited photo at its layer position.
+// Draw photo, text, shapes and decorations in shared order.
+drawSharedLayers();
+ 
+  
+}
+////////////////////////////////////////////////////////////////////////////
+function drawPhotoLayer() {
+  if (!imageLoaded) return;
+
+  const w = source.width;
+  const h = source.height;
+
+  if (!photoLayer.width) photoLayer.width = w;
+  if (!photoLayer.height) photoLayer.height = h;
+
+  ctx.drawImage(
+    source,
+    photoLayer.x,
+    photoLayer.y,
+    photoLayer.width,
+    photoLayer.height
+  );
+}
+//////////////////////////////////////////////////////////////////////////////////////
+// TEXT STUDIO
+
+
+// TEXT AND SHAPES STUDIO
+
+let shapeItems = [];
+let selectedShapeId = null;
+let nextShapeId = 1;
+
+// CREATIVE STUDIO DATA
+
+let creativeItems = [];
+let selectedCreativeId = null;
+let nextCreativeId = 1;
+// Shared layer order for all canvas objects.
+let layerOrder = [];
+let selectedLayer = null;
+
+// Photo position and size within the canvas.
+let photoLayer = {
+  x: 0,
+  y: 0,
+  width: 0,
+  height: 0
+};
+// Keep the shared layer list in sync with editor objects.
+function syncLayerOrder() {
+  const available = [];
+
+  if (imageLoaded) available.push("photo");
+
+  textItems.forEach(item => {
+    available.push("text-" + item.id);
+  });
+
+  shapeItems.forEach(item => {
+    available.push("shape-" + item.id);
+  });
+
+  creativeItems.forEach(item => {
+    available.push("creative-" + item.id);
+  });
+
+  // Preserve existing positions and add any new objects at the front.
+  layerOrder = layerOrder.filter(key => available.includes(key));
+
+  available.forEach(key => {
+    if (!layerOrder.includes(key)) {
+      layerOrder.push(key);
+    }
+  });
 }
 
+// Move any selected object within the shared layer order.
+function moveLayerPosition(direction) {
+  if (!selectedLayer) {
+    alert("Please select an object first.");
+    return;
+  }
+
+  syncLayerOrder();
+
+  const index = layerOrder.indexOf(selectedLayer);
+
+  if (index === -1) return;
+
+  const item = layerOrder.splice(index, 1)[0];
+
+  if (direction === "forward") {
+    layerOrder.splice(Math.min(index + 1, layerOrder.length), 0, item);
+  } else if (direction === "backward") {
+    layerOrder.splice(Math.max(index - 1, 0), 0, item);
+  } else if (direction === "front") {
+    layerOrder.push(item);
+  } else if (direction === "back") {
+    layerOrder.unshift(item);
+  }
+
+  render();
+  syncTextLayer();
+}
+
+function makeCreativeSvg(svg) {
+  return "data:image/svg+xml;charset=UTF-8," +
+    encodeURIComponent(svg);
+}
+
+const creativeStickerAssets = [
+  {
+    name: "Pink Rose",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <defs>
+          <radialGradient id="r">
+            <stop stop-color="#ffb5c5"/>
+            <stop offset="1" stop-color="#d93669"/>
+          </radialGradient>
+        </defs>
+        <path d="M100 105 Q55 150 75 190 Q100 165 110 130"
+          fill="#43834d"/>
+        <path d="M100 135 Q145 100 150 145 Q125 160 100 135"
+          fill="#65a85e"/>
+        <g fill="url(#r)" stroke="#a92d59" stroke-width="3">
+          <ellipse cx="100" cy="72" rx="28" ry="48"/>
+          <ellipse cx="100" cy="72" rx="28" ry="48" transform="rotate(60 100 100)"/>
+          <ellipse cx="100" cy="72" rx="28" ry="48" transform="rotate(120 100 100)"/>
+          <ellipse cx="100" cy="72" rx="28" ry="48" transform="rotate(180 100 100)"/>
+          <ellipse cx="100" cy="72" rx="28" ry="48" transform="rotate(240 100 100)"/>
+          <ellipse cx="100" cy="72" rx="28" ry="48" transform="rotate(300 100 100)"/>
+        </g>
+        <circle cx="100" cy="100" r="23" fill="#f6bd58"/>
+        <path d="M88 100 Q100 80 112 100 Q100 120 88 100"
+          fill="#e68a36"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Pink Butterfly",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <g stroke="#59304d" stroke-width="5" stroke-linejoin="round">
+          <path d="M96 92 Q25 5 24 80 Q20 135 91 108 Z"
+            fill="#ff91bd"/>
+          <path d="M104 92 Q175 5 176 80 Q180 135 109 108 Z"
+            fill="#ff91bd"/>
+          <path d="M94 108 Q30 105 58 175 Q95 170 100 119 Z"
+            fill="#f5b2d1"/>
+          <path d="M106 108 Q170 105 142 175 Q105 170 100 119 Z"
+            fill="#f5b2d1"/>
+          <path d="M100 62 Q88 35 75 35 M100 62 Q112 35 125 35"
+            fill="none"/>
+          <ellipse cx="100" cy="108" rx="7" ry="36" fill="#59304d"/>
+        </g>
+        <circle cx="55" cy="80" r="9" fill="#fff1f7"/>
+        <circle cx="145" cy="80" r="9" fill="#fff1f7"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Golden Star",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M100 10 L124 72 L190 76 L139 119 L155 185
+          L100 148 L45 185 L61 119 L10 76 L76 72 Z"
+          fill="#ffd45c" stroke="#bd8125" stroke-width="7"
+          stroke-linejoin="round"/>
+        <path d="M100 35 L112 80 L160 84 L123 111
+          L135 158 L100 132 L65 158 L77 111 L40 84 L88 80 Z"
+          fill="#fff0a8" opacity=".65"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Pink Heart",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M100 175 C80 150 18 111 18 65
+          C18 12 82 8 100 53 C118 8 182 12 182 65
+          C182 111 120 150 100 175 Z"
+          fill="#f47da9" stroke="#c94375" stroke-width="7"/>
+        <path d="M49 54 Q58 28 82 43"
+          fill="none" stroke="#ffd8e7" stroke-width="9"
+          stroke-linecap="round"/>
+      </svg>
+    `)
+  }
+
+  ,
+  {
+    name: "Lavender Bow",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M92 90 Q25 15 20 65 Q15 115 92 108 Z"
+          fill="#c5a2e8" stroke="#815ca7" stroke-width="6"/>
+        <path d="M108 90 Q175 15 180 65 Q185 115 108 108 Z"
+          fill="#c5a2e8" stroke="#815ca7" stroke-width="6"/>
+        <path d="M92 105 L70 180 L105 145 L130 180 L108 105"
+          fill="#a982d1" stroke="#815ca7" stroke-width="5"/>
+        <circle cx="100" cy="96" r="18" fill="#f6d8ef" stroke="#815ca7" stroke-width="5"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Daisy Flower",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <g fill="#fffaf0" stroke="#e8d8bc" stroke-width="3">
+          <ellipse cx="100" cy="43" rx="19" ry="37"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(45 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(90 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(135 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(180 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(225 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(270 100 100)"/>
+          <ellipse cx="100" cy="43" rx="19" ry="37" transform="rotate(315 100 100)"/>
+        </g>
+        <circle cx="100" cy="100" r="25" fill="#f5c94e"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Mint Leaf",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M25 165 Q20 35 175 25 Q180 155 25 165 Z"
+          fill="#91bd91" stroke="#477e59" stroke-width="7"/>
+        <path d="M25 165 Q95 95 175 25 M65 125 L55 75 M100 95 L95 45 M125 70 L160 75"
+          fill="none" stroke="#477e59" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Pearl Crown",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M25 65 L65 110 L100 30 L135 110 L175 65 L160 160 L40 160 Z"
+          fill="#f5cf72" stroke="#a77a35" stroke-width="7" stroke-linejoin="round"/>
+        <path d="M43 140 H157" stroke="#fff0bd" stroke-width="7"/>
+        <g fill="#fffaf0" stroke="#c8b18c" stroke-width="3">
+          <circle cx="25" cy="55" r="12"/>
+          <circle cx="100" cy="20" r="12"/>
+          <circle cx="175" cy="55" r="12"/>
+          <circle cx="65" cy="105" r="8"/>
+          <circle cx="135" cy="105" r="8"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Blue Butterfly",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <g stroke="#355b8c" stroke-width="5">
+          <path d="M95 95 Q20 10 25 85 Q25 125 92 112 Z" fill="#83c6ed"/>
+          <path d="M105 95 Q180 10 175 85 Q175 125 108 112 Z" fill="#83c6ed"/>
+          <path d="M95 112 Q30 105 60 170 Q95 170 100 120 Z" fill="#b4dcf2"/>
+          <path d="M105 112 Q170 105 140 170 Q105 170 100 120 Z" fill="#b4dcf2"/>
+          <path d="M100 70 Q80 35 70 40 M100 70 Q120 35 130 40"
+            fill="none"/>
+          <ellipse cx="100" cy="108" rx="7" ry="38" fill="#355b8c"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Golden Heart",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M100 175 C75 145 20 110 20 65 C20 15 80 10 100 50 C120 10 180 15 180 65 C180 110 125 145 100 175 Z"
+          fill="#f5cc68" stroke="#b88732" stroke-width="7"/>
+        <path d="M50 55 Q65 30 85 45" fill="none"
+          stroke="#fff0bc" stroke-width="9" stroke-linecap="round"/>
+      </svg>
+    `)
+  },
+  {
+    name: "Lavender Sprig",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <path d="M100 185 Q95 100 100 20" fill="none"
+          stroke="#56845b" stroke-width="7"/>
+        <path d="M100 145 Q45 105 45 135 Q65 160 100 145
+          M100 120 Q150 80 155 110 Q135 140 100 120
+          M100 95 Q50 55 48 85 Q70 110 100 95"
+          fill="#8ebd83" stroke="#56845b" stroke-width="4"/>
+        <g fill="#a98bd5" stroke="#775aa9" stroke-width="3">
+          <ellipse cx="100" cy="25" rx="12" ry="20"/>
+          <ellipse cx="82" cy="40" rx="12" ry="18"/>
+          <ellipse cx="118" cy="45" rx="12" ry="18"/>
+          <ellipse cx="84" cy="65" rx="12" ry="18"/>
+          <ellipse cx="116" cy="70" rx="12" ry="18"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Sparkle Cluster",
+    type: "sticker",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+        <g fill="#f5c95e" stroke="#bd8c36" stroke-width="3">
+          <path d="M100 10 Q110 80 165 100 Q110 110 100 190 Q90 110 35 100 Q90 80 100 10 Z"/>
+          <path d="M40 20 Q45 55 70 60 Q45 65 40 100 Q35 65 10 60 Q35 55 40 20 Z"/>
+          <path d="M165 120 Q170 150 190 155 Q170 160 165 190 Q160 160 140 155 Q160 150 165 120 Z"/>
+        </g>
+      </svg>
+      `)
+  }
+];
+
+
+const creativeFloralFrameAssets = [
+  {
+    name: "Pink Rose Wreath",
+    type: "floral-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <defs>
+          <g id="rose">
+            <circle r="20" fill="#d94e79"/>
+            <path d="M-16 0 Q-18 -22 0 -17 Q18 -22 16 0 Q18 18 0 17 Q-18 18 -16 0"
+              fill="#f18baa"/>
+            <circle r="7" fill="#f8c45e"/>
+          </g>
+          <g id="leaf">
+            <path d="M0 0 Q-35 -30 -40 0 Q-20 25 0 0"
+              fill="#6c9c69" stroke="#47744e" stroke-width="3"/>
+          </g>
+        </defs>
+        <g fill="none" stroke="#668c62" stroke-width="7">
+          <rect x="34" y="34" width="332" height="432" rx="65"/>
+          <path d="M60 90 Q90 40 130 60 M270 60 Q320 40 340 100
+            M60 400 Q100 460 140 440 M260 440 Q320 460 340 400"/>
+        </g>
+        <g>
+          <use href="#rose" transform="translate(55 60) scale(1.2)"/>
+          <use href="#rose" transform="translate(345 60) scale(1.2)"/>
+          <use href="#rose" transform="translate(55 440) scale(1.2)"/>
+          <use href="#rose" transform="translate(345 440) scale(1.2)"/>
+          <use href="#rose" transform="translate(200 35) scale(.85)"/>
+          <use href="#rose" transform="translate(200 465) scale(.85)"/>
+          <use href="#leaf" transform="translate(85 85) rotate(-35)"/>
+          <use href="#leaf" transform="translate(315 85) rotate(145)"/>
+          <use href="#leaf" transform="translate(85 415) rotate(35)"/>
+          <use href="#leaf" transform="translate(315 415) rotate(-145)"/>
+          <use href="#leaf" transform="translate(155 40) rotate(-20)"/>
+          <use href="#leaf" transform="translate(245 40) rotate(200)"/>
+          <use href="#leaf" transform="translate(155 460) rotate(20)"/>
+          <use href="#leaf" transform="translate(245 460) rotate(160)"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Cream Blossom Frame",
+    type: "floral-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="35" y="35" width="330" height="430" rx="25"
+          fill="none" stroke="#c7a77b" stroke-width="5"/>
+        <rect x="48" y="48" width="304" height="404" rx="18"
+          fill="none" stroke="#ead6b7" stroke-width="3"/>
+        <g fill="#fff4dc" stroke="#d8bd91" stroke-width="3">
+          <g transform="translate(65 65)">
+            <circle cy="-15" r="15"/><circle cx="15" r="15"/>
+            <circle cy="15" r="15"/><circle cx="-15" r="15"/>
+            <circle r="8" fill="#e7bd63"/>
+          </g>
+          <g transform="translate(335 65)">
+            <circle cy="-15" r="15"/><circle cx="15" r="15"/>
+            <circle cy="15" r="15"/><circle cx="-15" r="15"/>
+            <circle r="8" fill="#e7bd63"/>
+          </g>
+          <g transform="translate(65 435)">
+            <circle cy="-15" r="15"/><circle cx="15" r="15"/>
+            <circle cy="15" r="15"/><circle cx="-15" r="15"/>
+            <circle r="8" fill="#e7bd63"/>
+          </g>
+          <g transform="translate(335 435)">
+            <circle cy="-15" r="15"/><circle cx="15" r="15"/>
+            <circle cy="15" r="15"/><circle cx="-15" r="15"/>
+            <circle r="8" fill="#e7bd63"/>
+          </g>
+        </g>
+        <g fill="none" stroke="#78966d" stroke-width="5">
+          <path d="M65 110 Q90 145 65 180 M335 110 Q310 145 335 180
+            M65 390 Q90 355 65 320 M335 390 Q310 355 335 320"/>
+        </g>
+        <g fill="#8cad83">
+          <ellipse cx="80" cy="140" rx="12" ry="23" transform="rotate(-35 80 140)"/>
+          <ellipse cx="320" cy="140" rx="12" ry="23" transform="rotate(35 320 140)"/>
+          <ellipse cx="80" cy="360" rx="12" ry="23" transform="rotate(35 80 360)"/>
+          <ellipse cx="320" cy="360" rx="12" ry="23" transform="rotate(-35 320 360)"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Botanical Corner Frame",
+    type: "floral-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="20" y="20" width="360" height="460" rx="12"
+          fill="none" stroke="#b99b72" stroke-width="4"/>
+        <g fill="none" stroke="#63875b" stroke-width="7" stroke-linecap="round">
+          <path d="M25 150 Q80 100 105 25 M25 350 Q90 400 105 475
+            M375 150 Q320 100 295 25 M375 350 Q310 400 295 475"/>
+        </g>
+        <g fill="#7fa779" stroke="#527b55" stroke-width="3">
+          <ellipse cx="55" cy="100" rx="13" ry="28" transform="rotate(-45 55 100)"/>
+          <ellipse cx="85" cy="65" rx="13" ry="28" transform="rotate(35 85 65)"/>
+          <ellipse cx="55" cy="400" rx="13" ry="28" transform="rotate(45 55 400)"/>
+          <ellipse cx="85" cy="435" rx="13" ry="28" transform="rotate(-35 85 435)"/>
+          <ellipse cx="345" cy="100" rx="13" ry="28" transform="rotate(45 345 100)"/>
+          <ellipse cx="315" cy="65" rx="13" ry="28" transform="rotate(-35 315 65)"/>
+          <ellipse cx="345" cy="400" rx="13" ry="28" transform="rotate(-45 345 400)"/>
+          <ellipse cx="315" cy="435" rx="13" ry="28" transform="rotate(35 315 435)"/>
+        </g>
+        <g fill="#d9859c" stroke="#a95773" stroke-width="3">
+          <circle cx="42" cy="42" r="15"/><circle cx="358" cy="42" r="15"/>
+          <circle cx="42" cy="458" r="15"/><circle cx="358" cy="458" r="15"/>
+        </g>
+        <g fill="#f4d48c">
+          <circle cx="42" cy="42" r="6"/><circle cx="358" cy="42" r="6"/>
+          <circle cx="42" cy="458" r="6"/><circle cx="358" cy="458" r="6"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Romantic Wildflower Frame",
+    type: "floral-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="28" y="28" width="344" height="444" rx="40"
+          fill="none" stroke="#d6b5a4" stroke-width="4"/>
+        <g fill="none" stroke="#648d62" stroke-width="5">
+          <path d="M45 130 Q90 55 160 45 M240 45 Q320 55 355 130
+            M45 370 Q90 445 160 455 M240 455 Q320 445 355 370"/>
+        </g>
+        <g fill="#e8a0b7" stroke="#bd718e" stroke-width="3">
+          <circle cx="70" cy="75" r="12"/><circle cx="95" cy="55" r="12"/>
+          <circle cx="330" cy="75" r="12"/><circle cx="305" cy="55" r="12"/>
+          <circle cx="70" cy="425" r="12"/><circle cx="95" cy="445" r="12"/>
+          <circle cx="330" cy="425" r="12"/><circle cx="305" cy="445" r="12"/>
+        </g>
+        <g fill="#f6d78b">
+          <circle cx="70" cy="75" r="4"/><circle cx="95" cy="55" r="4"/>
+          <circle cx="330" cy="75" r="4"/><circle cx="305" cy="55" r="4"/>
+          <circle cx="70" cy="425" r="4"/><circle cx="95" cy="445" r="4"/>
+          <circle cx="330" cy="425" r="4"/><circle cx="305" cy="445" r="4"/>
+        </g>
+        <g fill="#8eb58a">
+          <ellipse cx="125" cy="65" rx="9" ry="22" transform="rotate(55 125 65)"/>
+          <ellipse cx="275" cy="65" rx="9" ry="22" transform="rotate(-55 275 65)"/>
+          <ellipse cx="125" cy="435" rx="9" ry="22" transform="rotate(-55 125 435)"/>
+          <ellipse cx="275" cy="435" rx="9" ry="22" transform="rotate(55 275 435)"/>
+        </g>
+      </svg>
+    `)
+  }
+];
+
+
+const creativeVintageFrameAssets = [
+  {
+    name: "Ornate Antique Gold",
+    type: "vintage-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="20" y="20" width="360" height="460" rx="32"
+          fill="none" stroke="#9b6d2d" stroke-width="20"/>
+        <rect x="38" y="38" width="324" height="424" rx="22"
+          fill="none" stroke="#f1d18a" stroke-width="9"/>
+        <rect x="55" y="55" width="290" height="390" rx="16"
+          fill="none" stroke="#b98a42" stroke-width="4"/>
+        <g fill="#e8c16d" stroke="#96652d" stroke-width="3">
+          <path d="M20 90 Q5 40 65 20 Q55 75 20 90Z"/>
+          <path d="M380 90 Q395 40 335 20 Q345 75 380 90Z"/>
+          <path d="M20 410 Q5 460 65 480 Q55 425 20 410Z"/>
+          <path d="M380 410 Q395 460 335 480 Q345 425 380 410Z"/>
+          <circle cx="45" cy="45" r="13"/>
+          <circle cx="355" cy="45" r="13"/>
+          <circle cx="45" cy="455" r="13"/>
+          <circle cx="355" cy="455" r="13"/>
+        </g>
+        <g fill="none" stroke="#f8e5ae" stroke-width="5">
+          <path d="M80 25 Q100 55 120 25 M280 25 Q300 55 320 25
+            M80 475 Q100 445 120 475 M280 475 Q300 445 320 475"/>
+        </g>
+        <g fill="#f7d98d">
+          <circle cx="200" cy="27" r="7"/>
+          <circle cx="200" cy="473" r="7"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Victorian Dark Wood",
+    type: "vintage-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="20" y="20" width="360" height="460" rx="18"
+          fill="none" stroke="#56351f" stroke-width="24"/>
+        <rect x="40" y="40" width="320" height="420" rx="12"
+          fill="none" stroke="#a87543" stroke-width="10"/>
+        <rect x="55" y="55" width="290" height="390"
+          fill="none" stroke="#d2a36b" stroke-width="3"/>
+        <g fill="none" stroke="#d1a36c" stroke-width="5">
+          <path d="M35 100 Q75 100 75 40 M365 100 Q325 100 325 40
+            M35 400 Q75 400 75 460 M365 400 Q325 400 325 460"/>
+        </g>
+        <g fill="#7c4d2d" stroke="#d4a66e" stroke-width="3">
+          <circle cx="45" cy="45" r="13"/>
+          <circle cx="355" cy="45" r="13"/>
+          <circle cx="45" cy="455" r="13"/>
+          <circle cx="355" cy="455" r="13"/>
+        </g>
+        <g fill="#d9b27b">
+          <circle cx="200" cy="30" r="6"/>
+          <circle cx="200" cy="470" r="6"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Cream and Gold",
+    type: "vintage-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <rect x="24" y="24" width="352" height="452" rx="30"
+          fill="none" stroke="#e9d8b8" stroke-width="25"/>
+        <rect x="37" y="37" width="326" height="426" rx="22"
+          fill="none" stroke="#c6a36c" stroke-width="5"/>
+        <rect x="55" y="55" width="290" height="390" rx="14"
+          fill="none" stroke="#f6eddb" stroke-width="7"/>
+        <rect x="65" y="65" width="270" height="370" rx="10"
+          fill="none" stroke="#d0ad77" stroke-width="2"/>
+        <g fill="#caa56b" stroke="#98733e" stroke-width="2">
+          <path d="M25 80 Q55 55 80 25 Q80 65 25 80Z"/>
+          <path d="M375 80 Q345 55 320 25 Q320 65 375 80Z"/>
+          <path d="M25 420 Q55 445 80 475 Q80 435 25 420Z"/>
+          <path d="M375 420 Q345 445 320 475 Q320 435 375 420Z"/>
+        </g>
+        <g fill="#f8e5b8">
+          <circle cx="50" cy="50" r="8"/>
+          <circle cx="350" cy="50" r="8"/>
+          <circle cx="50" cy="450" r="8"/>
+          <circle cx="350" cy="450" r="8"/>
+        </g>
+      </svg>
+    `)
+  },
+  {
+    name: "Antique Oval",
+    type: "vintage-frame",
+    image: makeCreativeSvg(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500">
+        <ellipse cx="200" cy="250" rx="165" ry="220"
+          fill="none" stroke="#92682f" stroke-width="24"/>
+        <ellipse cx="200" cy="250" rx="148" ry="203"
+          fill="none" stroke="#edcf8a" stroke-width="9"/>
+        <ellipse cx="200" cy="250" rx="132" ry="187"
+          fill="none" stroke="#b88a47" stroke-width="4"/>
+        <ellipse cx="200" cy="250" rx="120" ry="175"
+          fill="none" stroke="#f5e2b2" stroke-width="3"/>
+        <g fill="#e9c77e" stroke="#92682f" stroke-width="3">
+          <path d="M200 8 Q165 38 200 62 Q235 38 200 8Z"/>
+          <path d="M200 492 Q165 462 200 438 Q235 462 200 492Z"/>
+          <path d="M25 250 Q55 215 80 250 Q55 285 25 250Z"/>
+          <path d="M375 250 Q345 215 320 250 Q345 285 375 250Z"/>
+          <circle cx="200" cy="42" r="8"/>
+          <circle cx="200" cy="458" r="8"/>
+        </g>
+        <g fill="#f6e1a9">
+          <circle cx="200" cy="22" r="5"/>
+          <circle cx="200" cy="478" r="5"/>
+          <circle cx="43" cy="250" r="5"/>
+          <circle cx="357" cy="250" r="5"/>
+        </g>
+      </svg>
+    `)
+  }
+];
+
+
+
+
+const creativeLibrary = {
+  stickers: creativeStickerAssets,
+
+  
+  "floral-frames": creativeFloralFrameAssets,
+
+  "vintage-frames": creativeVintageFrameAssets,
+
+
+  flowers: [
+    { name: "Flower Corner", symbol: "🌸", type: "sticker" },
+    { name: "Rose Corner", symbol: "🌹", type: "sticker" },
+    { name: "Daisy", symbol: "🌼", type: "sticker" },
+    { name: "Leaf", symbol: "🍃", type: "sticker" }
+  ],
+
+  backgrounds: [
+    { name: "Soft Cream", type: "background", colour: "#f3ead7" },
+    { name: "Blush Pink", type: "background", colour: "#f2d5dc" },
+    { name: "Vintage Beige", type: "background", colour: "#d9c19c" },
+    { name: "Soft Lavender", type: "background", colour: "#ddd5ed" },
+    { name: "Warm Peach", type: "background", colour: "#f4d2bd" }
+  ]
+};
+
+////////////////////////////////////////////////
+// Keep text boxes and shapes aligned with the photograph.
+function syncTextLayer() {
+  if (!canvas || !textLayer || !canvasWrap) return;
+
+  const canvasRect = canvas.getBoundingClientRect();
+  const wrapRect = canvasWrap.getBoundingClientRect();
+
+  if (!canvasRect.width || !canvasRect.height) return;
+
+  textLayer.style.left = (canvasRect.left - wrapRect.left) + "px";
+  textLayer.style.top = (canvasRect.top - wrapRect.top) + "px";
+  textLayer.style.width = canvasRect.width + "px";
+  textLayer.style.height = canvasRect.height + "px";
+
+  const scaleX = canvasRect.width / canvas.width;
+  const scaleY = canvasRect.height / canvas.height;
+
+  textItems.forEach(item => {
+    const box = document.getElementById("text-box-" + item.id);
+    if (!box) return;
+
+    Object.assign(box.style, {
+      left: item.x * scaleX + "px",
+      top: item.y * scaleY + "px",
+      fontSize: item.fontSize + "px",
+      color: item.colour,
+      fontFamily: item.font,
+      fontWeight: item.bold ? "bold" : "normal",
+      fontStyle: item.italic ? "italic" : "normal",
+      textTransform: item.case,
+      textAlign: item.align,
+      backgroundColor: item.backgroundTransparent ? "transparent" : item.background,
+      borderColor: item.borderColour,
+      borderWidth: item.borderWidth + "px",
+      borderStyle: item.borderWidth > 0 ? item.borderStyle : "none",
+      borderRadius: item.radius + "px"
+    });
+  });
+
+  shapeItems.forEach(item => {
+    const box = document.getElementById("shape-box-" + item.id);
+    if (!box) return;
+
+    Object.assign(box.style, {
+      left: item.x * scaleX + "px",
+      top: item.y * scaleY + "px",
+      width: item.width * scaleX + "px",
+      height: item.height * scaleY + "px",
+      backgroundColor: item.fill,
+      borderColor: item.borderColour,
+      borderWidth: item.borderWidth + "px",
+      borderStyle: item.borderStyle,
+      borderRadius: item.type === "circle" ? "50%" :
+        item.type === "rounded" ? item.radius + "px" :
+        item.type === "ellipse" ? "50%" : item.radius + "px"
+    });
+
+    const editor = box.querySelector(".shape-editor");
+    if (editor) editor.style.color = item.textColour;
+  });
+   // Position built-in creative decorations.
+  creativeItems.forEach(item => {
+    const box = document.getElementById(
+      "creative-box-" + item.id
+    );
+
+    if (!box) return;
+
+    Object.assign(box.style, {
+      left: item.x * scaleX + "px",
+      top: item.y * scaleY + "px",
+      width: item.width * scaleX + "px",
+      height: item.height * scaleY + "px",
+      transform: `rotate(${item.rotation}deg)`
+    });
+  }); 
+}
+
+// Select a text box.
+function selectTextItem(id) {
+  selectedTextId = id;
+  selectedShapeId = null;
+
+  document.querySelectorAll(".text-box, .shape-box").forEach(box => {
+    box.classList.toggle("selected", box.id === "text-box-" + id);
+  });
+
+  const item = textItems.find(text => text.id === id);
+  if (!item) return;
+
+  $("textFont").value = item.font;
+  $("textSize").value = item.fontSize;
+  $("textColour").value = item.colour;
+  $("textBold").checked = item.bold;
+  $("textItalic").checked = item.italic;
+  $("textCase").value = item.case;
+  $("textAlign").value = item.align;
+  $("textBackground").value = item.background;
+  $("textBackgroundTransparent").checked = item.backgroundTransparent;
+  $("textBorderColour").value = item.borderColour;
+  $("textBorderWidth").value = item.borderWidth;
+  $("textBorderStyle").value = item.borderStyle;
+  $("textRadius").value = item.radius;
+}
+
+// Drag a box by dragging its area outside the editable text.
+function enableBoxDragging(box, item, prefix) {
+  box.addEventListener("pointerdown", event => {
+    // Ignore right-clicks.
+    if (event.button !== 0) return;
+
+    if (prefix === "text") {
+      selectTextItem(item.id);
+    } else {
+      selectShapeItem(item.id);
+    }
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const originalX = item.x;
+    const originalY = item.y;
+
+    const scaleX = textLayer.clientWidth / canvas.width;
+    const scaleY = textLayer.clientHeight / canvas.height;
+
+    let dragging = false;
+
+    function drag(e) {
+      const distance = Math.hypot(
+        e.clientX - startX,
+        e.clientY - startY
+      );
+
+      // A small movement threshold separates dragging from clicking to edit.
+      if (!dragging && distance > 5) {
+        dragging = true;
+
+        const editor = box.querySelector("[contenteditable='true']");
+        if (editor) editor.blur();
+
+        box.classList.add("dragging");
+      }
+
+      if (!dragging) return;
+
+      e.preventDefault();
+
+      item.x = Math.max(0, Math.min(
+        canvas.width,
+        originalX + (e.clientX - startX) / scaleX
+      ));
+
+      item.y = Math.max(0, Math.min(
+        canvas.height,
+        originalY + (e.clientY - startY) / scaleY
+      ));
+
+      syncTextLayer();
+    }
+
+    function stopDrag() {
+      box.classList.remove("dragging");
+      document.removeEventListener("pointermove", drag);
+      document.removeEventListener("pointerup", stopDrag);
+      document.removeEventListener("pointercancel", stopDrag);
+    }
+
+    document.addEventListener("pointermove", drag);
+    document.addEventListener("pointerup", stopDrag);
+    document.addEventListener("pointercancel", stopDrag);
+  });
+}
+
+// Add a new text box.
+function addTextBox() {
+  if (!imageLoaded) {
+    alert("Please upload a photo before adding text.");
+    return;
+  }
+
+  const item = {
+    id: nextTextId++,
+    text: $("photoText").value.trim() || "Your text",
+    x: canvas.width * 0.1,
+    y: canvas.height * 0.1,
+    font: $("textFont").value,
+    fontSize: Number($("textSize").value),
+    colour: $("textColour").value,
+    bold: $("textBold").checked,
+    italic: $("textItalic").checked,
+    case: $("textCase").value,
+    align: $("textAlign").value,
+    background: $("textBackground").value,
+    backgroundTransparent: $("textBackgroundTransparent").checked,
+    borderColour: $("textBorderColour").value,
+    borderWidth: Number($("textBorderWidth").value),
+    borderStyle: $("textBorderStyle").value,
+    radius: Number($("textRadius").value)
+  };
+
+  textItems.push(item);
+
+  const box = document.createElement("div");
+  box.className = "text-box";
+  box.id = "text-box-" + item.id;
+
+  const editor = document.createElement("div");
+  editor.className = "text-editor";
+  editor.contentEditable = "true";
+  editor.spellcheck = false;
+  editor.textContent = item.text;
+
+  box.appendChild(editor);
+  textLayer.appendChild(box);
+
+  editor.addEventListener("focus", () => selectTextItem(item.id));
+
+  editor.addEventListener("input", () => {
+    item.text = editor.innerText;
+  });
+
+  enableBoxDragging(box, item, "text");
+
+  syncTextLayer();
+  selectTextItem(item.id);
+  editor.focus();
+}
+
+// Update the selected text box.
+function updateSelectedText() {
+  const item = textItems.find(text => text.id === selectedTextId);
+  if (!item) return;
+
+  item.font = $("textFont").value;
+  item.fontSize = Number($("textSize").value);
+  item.colour = $("textColour").value;
+  item.bold = $("textBold").checked;
+  item.italic = $("textItalic").checked;
+  item.case = $("textCase").value;
+  item.align = $("textAlign").value;
+  item.background = $("textBackground").value;
+  item.backgroundTransparent = $("textBackgroundTransparent").checked;
+  item.borderColour = $("textBorderColour").value;
+  item.borderWidth = Number($("textBorderWidth").value);
+  item.borderStyle = $("textBorderStyle").value;
+  item.radius = Number($("textRadius").value);
+
+  syncTextLayer();
+}
+
+// Delete selected text.
+function deleteSelectedText() {
+  if (selectedTextId === null) return;
+
+  const id = selectedTextId;
+  textItems = textItems.filter(item => item.id !== id);
+
+  document.getElementById("text-box-" + id)?.remove();
+
+  selectedTextId = null;
+}
+
+// Select a shape.
+function selectShapeItem(id) {
+  selectedShapeId = id;
+  selectedTextId = null;
+
+  document.querySelectorAll(".text-box, .shape-box").forEach(box => {
+    box.classList.toggle("selected", box.id === "shape-box-" + id);
+  });
+
+  const item = shapeItems.find(shape => shape.id === id);
+  if (!item) return;
+
+  $("shapeType").value = item.type;
+  $("shapeFill").value = item.fill;
+  $("shapeBorderColour").value = item.borderColour;
+  $("shapeBorderWidth").value = item.borderWidth;
+  $("shapeBorderStyle").value = item.borderStyle;
+  $("shapeRadius").value = item.radius;
+}
+
+// Add a shape with editable text.
+function addShape() {
+  if (!imageLoaded) {
+    alert("Please upload a photo before adding a shape.");
+    return;
+  }
+
+  const item = {
+    id: nextShapeId++,
+    type: $("shapeType").value,
+    text: $("photoText").value.trim() || "Your text",
+    x: canvas.width * 0.2,
+    y: canvas.height * 0.2,
+    width: canvas.width * 0.35,
+    height: canvas.height * 0.2,
+    fill: $("shapeFill").value,
+    borderColour: $("shapeBorderColour").value,
+    borderWidth: Number($("shapeBorderWidth").value),
+    borderStyle: $("shapeBorderStyle").value,
+    radius: Number($("shapeRadius").value),
+    textColour: $("textColour").value
+  };
+
+  shapeItems.push(item);
+
+  const box = document.createElement("div");
+  box.className = "shape-box";
+  box.id = "shape-box-" + item.id;
+
+  const editor = document.createElement("div");
+  editor.className = "shape-editor";
+  editor.contentEditable = "true";
+  editor.spellcheck = false;
+  editor.textContent = item.text;
+
+  box.appendChild(editor);
+  textLayer.appendChild(box);
+
+  editor.addEventListener("focus", () => selectShapeItem(item.id));
+
+  editor.addEventListener("input", () => {
+    item.text = editor.innerText;
+  });
+
+  enableBoxDragging(box, item, "shape");
+
+  syncTextLayer();
+  selectShapeItem(item.id);
+  editor.focus();
+}
+
+// Update the selected shape.
+function updateSelectedShape() {
+  const item = shapeItems.find(shape => shape.id === selectedShapeId);
+  if (!item) return;
+
+  item.type = $("shapeType").value;
+  item.fill = $("shapeFill").value;
+  item.borderColour = $("shapeBorderColour").value;
+  item.borderWidth = Number($("shapeBorderWidth").value);
+  item.borderStyle = $("shapeBorderStyle").value;
+  item.radius = Number($("shapeRadius").value);
+
+  syncTextLayer();
+}
+
+// Delete selected shape.
+function deleteSelectedShape() {
+  if (selectedShapeId === null) return;
+
+  const id = selectedShapeId;
+  shapeItems = shapeItems.filter(item => item.id !== id);
+
+  document.getElementById("shape-box-" + id)?.remove();
+
+  selectedShapeId = null;
+}
+
+// Draw text and shapes onto the exported photograph.
+function drawTextOnCanvas(type = "all", itemId = null) {
+  const scale = canvas.width / canvas.getBoundingClientRect().width;
+  if (!scale || !Number.isFinite(scale)) return;
+
+  function roundedRect(x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, r);
+  }
+  // Draw built-in Creative Studio decorations.
+  creativeItems.filter(item =>
+  (type === "all" || type === "creative") &&
+  (itemId === null || item.id === itemId)
+).forEach(item => {
+    ctx.save();
+
+    const centreX = item.x + item.width / 2;
+    const centreY = item.y + item.height / 2;
+
+    ctx.translate(centreX, centreY);
+    ctx.rotate(item.rotation * Math.PI / 180);
+
+    const x = -item.width / 2;
+    const y = -item.height / 2;
+
+if (item.image && item.loadedImage && item.loadedImage.complete &&
+    item.loadedImage.naturalWidth > 0) {
+  ctx.drawImage(
+    item.loadedImage,
+    x,
+    y,
+    item.width,
+    item.height
+  );
+}
+
+   if (item.type === "sticker" && !item.image) {
+      ctx.font = `${item.width * 0.65}px Arial`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.symbol, 0, 0);
+    }
+
+  if (item.type === "paper" || item.type === "background") {
+  ctx.fillStyle = item.colour;
+  ctx.fillRect(x, y, item.width, item.height);
+
+  ctx.strokeStyle = "rgba(90,60,30,0.3)";
+  ctx.lineWidth = 2 * scale;
+  ctx.strokeRect(x, y, item.width, item.height);
+
+  // Draw the user's typed text.
+  if (item.text) {
+    ctx.fillStyle = "#60472e";
+    ctx.font = `${16 * scale}px Georgia`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+
+    const words = item.text.split(/\s+/);
+    const lines = [];
+    let line = "";
+
+    words.forEach(word => {
+      const testLine = line ? line + " " + word : word;
+
+      if (
+        ctx.measureText(testLine).width >
+        item.width - 24 * scale && line
+      ) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = testLine;
+      }
+    });
+
+    if (line) lines.push(line);
+
+    lines.forEach((textLine, index) => {
+      ctx.fillText(
+        textLine,
+        0,
+        -item.height / 2 + 15 * scale +
+          index * 21 * scale
+      );
+    });
+  }
+}
+    if (item.type === "tape") {
+      ctx.fillStyle = item.colour;
+      ctx.fillRect(x, y, item.width, item.height);
+    }
+
+   if (item.type === "floral-frame" && !item.image) {
+      ctx.strokeStyle = item.colour;
+      ctx.lineWidth = 10 * scale;
+      ctx.strokeRect(x, y, item.width, item.height);
+
+      ctx.font = `${25 * scale}px Arial`;
+      ctx.textAlign = "center";
+      ctx.fillText("🌸", x, y);
+      ctx.fillText("🌸", -x, y);
+      ctx.fillText("🌸", x, -y);
+      ctx.fillText("🌸", -x, -y);
+    }
+
+    if (item.type === "vintage-frame") {
+      ctx.strokeStyle = item.colour;
+      ctx.lineWidth = 9 * scale;
+      ctx.strokeRect(x, y, item.width, item.height);
+
+      ctx.strokeStyle = "#e2c28b";
+      ctx.lineWidth = 2 * scale;
+      ctx.strokeRect(
+        x + 10 * scale,
+        y + 10 * scale,
+        item.width - 20 * scale,
+        item.height - 20 * scale
+      );
+    }
+
+    if (item.type === "polaroid") {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x, y, item.width, item.height);
+
+      ctx.fillStyle = "#e9e5df";
+      ctx.fillRect(
+        x + 8 * scale,
+        y + 8 * scale,
+        item.width - 16 * scale,
+        item.height - 45 * scale
+      );
+    }
+
+    ctx.restore();
+  });
+  // Draw ordinary text boxes.
+  textItems.filter(item =>
+  (type === "all" || type === "text") &&
+  (itemId === null || item.id === itemId)
+).forEach(item => {
+    ctx.save();
+
+    const fontSize = item.fontSize * scale;
+    const lines = item.text.split("\n");
+    const weight = item.bold ? "bold " : "";
+    const italic = item.italic ? "italic " : "";
+
+    ctx.font = italic + weight + fontSize + "px " + item.font;
+    ctx.textBaseline = "top";
+
+    const lineHeight = fontSize * 1.2;
+    const widths = lines.map(line => ctx.measureText(line).width);
+    const contentWidth = Math.max(1, ...widths);
+    const contentHeight = lines.length * lineHeight;
+    const padding = 5 * scale;
+
+    const boxWidth = contentWidth + padding * 2;
+    const boxHeight = contentHeight + padding * 2;
+
+    if (!item.backgroundTransparent) {
+      roundedRect(
+        item.x, item.y, boxWidth, boxHeight,
+        item.radius * scale
+      );
+      ctx.fillStyle = item.background;
+      ctx.fill();
+    }
+
+    if (item.borderWidth > 0) {
+      roundedRect(
+        item.x, item.y, boxWidth, boxHeight,
+        item.radius * scale
+      );
+
+      ctx.strokeStyle = item.borderColour;
+      ctx.lineWidth = item.borderWidth * scale;
+      ctx.setLineDash(
+        item.borderStyle === "dashed" ? [8 * scale, 5 * scale] :
+        item.borderStyle === "dotted" ? [2 * scale, 4 * scale] : []
+      );
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = item.colour;
+    ctx.textAlign = item.align;
+
+    lines.forEach((line, index) => {
+      const displayText = item.case === "uppercase" ?
+        line.toUpperCase() :
+        item.case === "lowercase" ? line.toLowerCase() : line;
+
+      let textX = item.x + padding;
+
+      if (item.align === "center") textX += contentWidth / 2;
+      if (item.align === "right") textX += contentWidth;
+
+      ctx.fillText(
+        displayText,
+        textX,
+        item.y + padding + index * lineHeight
+      );
+    });
+
+    ctx.restore();
+  });
+
+  // Draw shapes with their text.
+  shapeItems.filter(item =>
+  (type === "all" || type === "shape") &&
+  (itemId === null || item.id === itemId)
+).forEach(item => {
+    ctx.save();
+
+    const x = item.x;
+    const y = item.y;
+    const width = item.width;
+    const height = item.height;
+    const radius = item.radius * scale;
+
+    ctx.beginPath();
+
+    if (item.type === "circle") {
+      ctx.ellipse(
+        x + width / 2, y + height / 2,
+        width / 2, height / 2, 0, 0, Math.PI * 2
+      );
+    } else if (item.type === "ellipse") {
+      ctx.ellipse(
+        x + width / 2, y + height / 2,
+        width / 2, height / 2, 0, 0, Math.PI * 2
+      );
+    } else if (item.type === "speech") {
+      roundedRect(x, y, width, height * 0.8, radius);
+    } else if (item.type === "banner") {
+      ctx.moveTo(x + width * 0.08, y);
+      ctx.lineTo(x + width * 0.92, y);
+      ctx.lineTo(x + width, y + height / 2);
+      ctx.lineTo(x + width * 0.92, y + height);
+      ctx.lineTo(x + width * 0.08, y + height);
+      ctx.lineTo(x, y + height / 2);
+      ctx.closePath();
+    } else {
+      roundedRect(
+        x, y, width, height,
+        item.type === "rectangle" ? 0 : radius
+      );
+    }
+
+    ctx.fillStyle = item.fill;
+    ctx.fill();
+
+    if (item.borderWidth > 0) {
+      ctx.strokeStyle = item.borderColour;
+      ctx.lineWidth = item.borderWidth * scale;
+      ctx.setLineDash(
+        item.borderStyle === "dashed" ? [8 * scale, 5 * scale] :
+        item.borderStyle === "dotted" ? [2 * scale, 4 * scale] : []
+      );
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (item.type === "speech") {
+      ctx.beginPath();
+      ctx.moveTo(x + width * 0.25, y + height * 0.8);
+      ctx.lineTo(x + width * 0.18, y + height);
+      ctx.lineTo(x + width * 0.43, y + height * 0.8);
+      ctx.fillStyle = item.fill;
+      ctx.fill();
+    }
+
+    ctx.fillStyle = item.textColour;
+    ctx.font = (24 * scale) + "px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const lines = item.text.split("\n");
+    const lineHeight = 28 * scale;
+    const startY = y + height / 2 -
+      ((lines.length - 1) * lineHeight) / 2;
+
+    lines.forEach((line, index) => {
+      ctx.fillText(
+        line,
+        x + width / 2,
+        startY + index * lineHeight,
+        width * 0.85
+      );
+    });
+
+    ctx.restore();
+  });
+}
+/////////////////////////////////////////////////////////////////
+// Draw all objects in their shared layer order.
+function drawSharedLayers() {
+  if (!imageLoaded) return;
+
+  syncLayerOrder();
+
+  layerOrder.forEach(layer => {
+    if (layer === "photo") {
+      ctx.drawImage(
+        processedPhoto,
+        photoLayer.x,
+        photoLayer.y,
+        photoLayer.width,
+        photoLayer.height
+      );
+    } else if (layer.startsWith("creative-")) {
+      const id = Number(layer.replace("creative-", ""));
+      drawTextOnCanvas("creative", id);
+    } else if (layer.startsWith("text-")) {
+      const id = Number(layer.replace("text-", ""));
+      drawTextOnCanvas("text", id);
+    } else if (layer.startsWith("shape-")) {
+      const id = Number(layer.replace("shape-", ""));
+      drawTextOnCanvas("shape", id);
+    }
+  });
+}
+//////////////////////////////////////////////////////////////////
+
+// Connect Text Studio controls.
+$("addText").addEventListener("click", addTextBox);
+$("deleteText").addEventListener("click", deleteSelectedText);
+
+[
+  "textFont",
+  "textSize",
+  "textColour",
+  "textBold",
+  "textItalic",
+  "textCase",
+  "textAlign",
+  "textBackground",
+  "textBackgroundTransparent",
+  "textBorderColour",
+  "textBorderWidth",
+  "textBorderStyle",
+  "textRadius"
+].forEach(id => {
+  $(id).addEventListener("input", updateSelectedText);
+  $(id).addEventListener("change", updateSelectedText);
+});
+
+// Connect Shapes Studio controls.
+$("addShape").addEventListener("click", addShape);
+$("deleteShape").addEventListener("click", deleteSelectedShape);
+
+[
+  "shapeType",
+  "shapeFill",
+  "shapeBorderColour",
+  "shapeBorderWidth",
+  "shapeBorderStyle",
+  "shapeRadius"
+].forEach(id => {
+  $(id).addEventListener("input", updateSelectedShape);
+  $(id).addEventListener("change", updateSelectedShape);
+});
+// SHOW BUILT-IN CREATIVE ASSETS
+
+
+function showCreativeAssets() {
+  const category = $("creativeCategory").value;
+  const container = $("creativeAssets");
+
+  container.innerHTML = "";
+
+  const assets = creativeLibrary[category] || [];
+
+  assets.forEach(asset => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "creative-asset";
+
+    const preview = document.createElement("span");
+    preview.className = "creative-asset-preview";
+
+    if (asset.image) {
+      const img = document.createElement("img");
+      img.src = asset.image;
+      img.alt = asset.name;
+      img.style.width = "100%";
+      img.style.height = "100%";
+      img.style.objectFit = "contain";
+      preview.appendChild(img);
+    } else {
+      preview.textContent = asset.symbol || (
+        asset.type === "tape" ? "▰" :
+        asset.type === "paper" ? "▤" : "▣"
+      );
+
+      if (asset.colour) {
+        preview.style.color = asset.colour;
+      }
+    }
+
+    const label = document.createElement("small");
+    label.textContent = asset.name;
+
+    button.append(preview, label);
+
+    button.addEventListener("click", () => {
+      addCreativeItem(asset);
+    });
+
+    container.appendChild(button);
+  });
+}
+
+
+$("creativeCategory").addEventListener(
+  "change",
+  showCreativeAssets
+);
+
+showCreativeAssets();
+
+//////////////////////////////////////////////////////////
+// ADD A CREATIVE DECORATION TO THE PHOTO
+
+
+function addCreativeItem(asset) {
+  if (!imageLoaded) {
+    alert("Please upload a photo before adding decorations.");
+    return;
+  }
+
+  const item = {
+    ...asset,
+    id: nextCreativeId++,
+    x: canvas.width * 0.3,
+    y: canvas.height * 0.3,
+   width: ["floral-frame", "vintage-frame"].includes(asset.type) ? 220 :
+  asset.image ? 120 :
+  asset.type === "polaroid" ? 220 : 120,
+
+height: ["floral-frame", "vintage-frame"].includes(asset.type) ? 275 :
+  asset.image ? 120 :
+  asset.type === "polaroid" ? 160 : 100,
+    rotation: 0
+  };
+
+  creativeItems.push(item);
+
+  const box = document.createElement("div");
+  box.className = "creative-box";
+  box.id = "creative-box-" + item.id;
+
+  if (item.image) {
+    const img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.name || "Decoration";
+    img.draggable = false;
+    img.style.width = "100%";
+    img.style.height = "100%";
+    img.style.objectFit = "contain";
+    img.style.pointerEvents = "none";
+    box.appendChild(img);
+
+    item.loadedImage = new Image();
+    item.loadedImage.onload = () => render();
+    item.loadedImage.onerror = () => {
+      console.error("Could not load decoration:", item.image);
+    };
+    item.loadedImage.src = item.image;
+  } else if (item.type === "paper" || item.type === "background") {
+    item.text = item.text || "";
+
+    const editor = document.createElement("div");
+    editor.className = "creative-editor";
+    editor.contentEditable = "true";
+    editor.spellcheck = false;
+    editor.textContent = item.text;
+    editor.setAttribute("data-placeholder", "Click here and type...");
+
+    Object.assign(editor.style, {
+      width: "100%",
+      height: "100%",
+      padding: "12px",
+      boxSizing: "border-box",
+      outline: "none",
+      overflow: "auto",
+      color: "#60472e",
+      fontFamily: "Georgia, serif",
+      fontSize: "16px",
+      textAlign: "center",
+      cursor: "text"
+    });
+
+    editor.addEventListener("input", () => {
+      item.text = editor.innerText;
+    });
+
+    editor.addEventListener("focus", () => {
+      selectCreativeItem(item.id);
+    });
+
+    box.appendChild(editor);
+  } else {
+    box.textContent = item.symbol || (
+      item.type === "tape" ? "" : item.name
+    );
+  }
+
+  Object.assign(box.style, {
+    position: "absolute",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    boxSizing: "border-box",
+    cursor: "move",
+    pointerEvents: "auto",
+    backgroundColor: item.colour || "transparent",
+    color: "#ffffff",
+    fontSize: "55px",
+    border: "none"
+  });
+
+  if (item.type === "floral-frame" && !item.image) {
+    box.style.border = "9px solid " + item.colour;
+    box.style.background = "transparent";
+    box.textContent = "🌸       🌸";
+  }
+
+ if (item.type === "vintage-frame" && !item.image) {
+    box.style.border = "10px double " + item.colour;
+    box.style.background = "transparent";
+  }
+
+  if (item.type === "polaroid") {
+    box.style.border = "10px solid white";
+    box.style.borderBottomWidth = "30px";
+    box.style.background = "rgba(255,255,255,0.08)";
+  }
+
+  if (item.type === "tape") {
+    box.style.height = "35px";
+    box.style.opacity = "0.8";
+  }
+
+  if (item.type === "paper") {
+    box.style.color = "#60472e";
+    box.style.fontSize = "15px";
+    box.style.padding = "10px";
+    box.style.border = "1px solid rgba(90,60,30,0.25)";
+  }
+
+  if (["paper", "background", "tape"].includes(item.type)) {
+    addCreativeResizeHandles(box, item);
+  }
+
+  textLayer.appendChild(box);
+
+  box.addEventListener("pointerdown", event => {
+    if (event.button !== 0) return;
+
+    selectCreativeItem(item.id);
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const originalX = item.x;
+    const originalY = item.y;
+
+    const scaleX = textLayer.clientWidth / canvas.width;
+    const scaleY = textLayer.clientHeight / canvas.height;
+
+    let dragging = false;
+
+    function move(e) {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 5) {
+        dragging = true;
+      }
+
+      if (!dragging) return;
+
+      e.preventDefault();
+
+      item.x = Math.max(0, Math.min(
+        canvas.width,
+        originalX + (e.clientX - startX) / scaleX
+      ));
+
+      item.y = Math.max(0, Math.min(
+        canvas.height,
+        originalY + (e.clientY - startY) / scaleY
+      ));
+
+      syncTextLayer();
+    }
+
+    function stop() {
+      document.removeEventListener("pointermove", move);
+      document.removeEventListener("pointerup", stop);
+      document.removeEventListener("pointercancel", stop);
+    }
+
+    document.addEventListener("pointermove", move);
+    document.addEventListener("pointerup", stop);
+    document.addEventListener("pointercancel", stop);
+  });
+
+  syncTextLayer();
+  selectCreativeItem(item.id);
+}
+
+//////////////////////////////////////////////////
+function addCreativeResizeHandles(box, item) {
+  const positions = [
+    ["n", "top: -5px; left: 50%; transform: translateX(-50%); cursor: ns-resize;"],
+    ["s", "bottom: -5px; left: 50%; transform: translateX(-50%); cursor: ns-resize;"],
+    ["e", "right: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize;"],
+    ["w", "left: -5px; top: 50%; transform: translateY(-50%); cursor: ew-resize;"],
+    ["ne", "right: -5px; top: -5px; cursor: nesw-resize;"],
+    ["nw", "left: -5px; top: -5px; cursor: nwse-resize;"],
+    ["se", "right: -5px; bottom: -5px; cursor: nwse-resize;"],
+    ["sw", "left: -5px; bottom: -5px; cursor: nesw-resize;"]
+  ];
+
+  positions.forEach(([direction, position]) => {
+    const handle = document.createElement("div");
+    handle.className = "creative-resize-handle";
+    handle.dataset.direction = direction;
+    handle.style.cssText = position;
+
+    handle.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      selectCreativeItem(item.id);
+
+      const startX = event.clientX;
+      const startY = event.clientY;
+
+      const original = {
+        x: item.x,
+        y: item.y,
+        width: item.width,
+        height: item.height
+      };
+
+      const scaleX = textLayer.clientWidth / canvas.width;
+      const scaleY = textLayer.clientHeight / canvas.height;
+
+      function resize(e) {
+        const dx = (e.clientX - startX) / scaleX;
+        const dy = (e.clientY - startY) / scaleY;
+
+        let left = original.x;
+        let top = original.y;
+        let width = original.width;
+        let height = original.height;
+
+        if (direction.includes("e")) width += dx;
+        if (direction.includes("s")) height += dy;
+
+        if (direction.includes("w")) {
+          left += dx;
+          width -= dx;
+        }
+
+        if (direction.includes("n")) {
+          top += dy;
+          height -= dy;
+        }
+
+        const minimum = 20;
+
+        if (width < minimum) {
+          if (direction.includes("w")) left -= minimum - width;
+          width = minimum;
+        }
+
+        if (height < minimum) {
+          if (direction.includes("n")) top -= minimum - height;
+          height = minimum;
+        }
+
+        item.x = Math.max(0, left);
+        item.y = Math.max(0, top);
+        item.width = width;
+        item.height = height;
+
+        syncTextLayer();
+      }
+
+      function stopResize() {
+        document.removeEventListener("pointermove", resize);
+        document.removeEventListener("pointerup", stopResize);
+        document.removeEventListener("pointercancel", stopResize);
+      }
+
+      document.addEventListener("pointermove", resize);
+      document.addEventListener("pointerup", stopResize);
+      document.addEventListener("pointercancel", stopResize);
+    });
+
+    box.appendChild(handle);
+  });
+}
+////////////////////////////////////////////////////////////////////////
+// SELECT A DECORATION
+
+function selectCreativeItem(id) {
+  selectedCreativeId = id;
+  selectedLayer = "creative-" + id;
+  selectedTextId = null;
+  selectedShapeId = null;
+
+  document.querySelectorAll(
+    ".text-box, .shape-box, .creative-box"
+  ).forEach(box => {
+    box.classList.toggle(
+      "selected",
+      box.id === "creative-box-" + id
+    );
+  });
+
+  const item = creativeItems.find(item => item.id === id);
+  if (!item) return;
+
+  $("creativeSize").value = item.width;
+  $("creativeRotation").value = item.rotation;
+}
+
+// UPDATE SELECTED DECORATION
+
+function updateCreativeItem() {
+  const item = creativeItems.find(
+    item => item.id === selectedCreativeId
+  );
+
+  if (!item) return;
+
+  const newWidth = Number($("creativeSize").value);
+  const ratio = item.height / item.width;
+
+  item.width = newWidth;
+  item.height = newWidth * ratio;
+  item.rotation = Number($("creativeRotation").value);
+
+  syncTextLayer();
+}
+
+// DELETE SELECTED DECORATION
+
+function deleteCreativeItem() {
+  if (selectedCreativeId === null) return;
+
+  const id = selectedCreativeId;
+
+  creativeItems = creativeItems.filter(
+    item => item.id !== id
+  );
+
+  document.getElementById("creative-box-" + id)?.remove();
+
+  selectedCreativeId = null;
+}
+
+// DUPLICATE SELECTED DECORATION
+
+function duplicateCreativeItem() {
+  const original = creativeItems.find(
+    item => item.id === selectedCreativeId
+  );
+
+  if (!original) return;
+
+  const copy = { ...original };
+  copy.id = nextCreativeId++;
+  copy.x += 25;
+  copy.y += 25;
+
+  creativeItems.push(copy);
+
+  const asset = {
+    name: copy.name,
+    type: copy.type,
+    symbol: copy.symbol,
+    colour: copy.colour
+  };
+
+  // Create the duplicate using the same built-in design.
+  creativeItems.pop();
+  addCreativeItem(asset);
+
+  const newItem = creativeItems[creativeItems.length - 1];
+  newItem.width = copy.width;
+  newItem.height = copy.height;
+  newItem.rotation = copy.rotation;
+  newItem.x = copy.x;
+  newItem.y = copy.y;
+
+  syncTextLayer();
+  selectCreativeItem(newItem.id);
+}
+//////////////////////////////
+// CREATIVE STUDIO - POSITION AND LAYERING
+
+function updateCreativeOrder() {
+  // Rebuild the visual decoration order.
+  creativeItems.forEach(item => {
+    const box = document.getElementById(
+      "creative-box-" + item.id
+    );
+
+    if (box) {
+      textLayer.appendChild(box);
+    }
+  });
+
+  syncTextLayer();
+}
+
+function moveCreativePosition(direction) {
+  if (selectedCreativeId === null) {
+    alert("Please select a decoration first.");
+    return;
+  }
+
+  const index = creativeItems.findIndex(
+    item => item.id === selectedCreativeId
+  );
+
+  if (index === -1) return;
+
+  const item = creativeItems[index];
+
+  if (direction === "forward" && index < creativeItems.length - 1) {
+    creativeItems.splice(index, 1);
+    creativeItems.splice(index + 1, 0, item);
+  }
+
+  if (direction === "backward" && index > 0) {
+    creativeItems.splice(index, 1);
+    creativeItems.splice(index - 1, 0, item);
+  }
+
+  if (direction === "front") {
+    creativeItems.splice(index, 1);
+    creativeItems.push(item);
+  }
+
+  if (direction === "back") {
+    creativeItems.splice(index, 1);
+    creativeItems.unshift(item);
+  }
+
+  updateCreativeOrder();
+  selectCreativeItem(item.id);
+}
+
+// Connect Position buttons.
+// CREATIVE STUDIO POSITION BUTTONS
+
+document.querySelector(".creative-section")?.addEventListener("click", function(event) {
+  const button = event.target.closest("button");
+  if (!button) return;
+
+  const positions = {
+    creativeForward: "forward",
+    creativeBackward: "backward",
+    creativeToFront: "front",
+    creativeToBack: "back"
+  };
+
+  const direction = positions[button.id];
+
+  if (direction) {
+    event.preventDefault();
+    moveCreativePosition(direction);
+  }
+});
+///////////////////
+$("creativeSize").addEventListener("input", updateCreativeItem);
+$("creativeRotation").addEventListener("input", updateCreativeItem);
+$("deleteCreative").addEventListener("click", deleteCreativeItem);
+$("duplicateCreative").addEventListener("click", duplicateCreativeItem);
+
+// Shared layer position controls
+$("creativeForward").addEventListener("click", () => moveLayerPosition("forward"));
+$("creativeBackward").addEventListener("click", () => moveLayerPosition("backward"));
+$("creativeToFront").addEventListener("click", () => moveLayerPosition("front"));
+$("creativeToBack").addEventListener("click", () => moveLayerPosition("back"));
+
+document.getElementById("selectPhotoLayer").addEventListener("click", () => {
+  if (!imageLoaded) {
+    alert("Please upload a photo first.");
+    return;
+  }
+
+  selectedLayer = "photo";
+  selectedCreativeId = null;
+  selectedTextId = null;
+  selectedShapeId = null;
+
+  document.querySelectorAll(
+    ".text-box, .shape-box, .creative-box"
+  ).forEach(box => box.classList.remove("selected"));
+
+  console.log("Photo layer selected:", selectedLayer);
+});
+window.addEventListener("resize", syncTextLayer);
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // ROTATE
 
 $("rotate").onclick = () => {
@@ -1248,18 +3194,31 @@ $("download").onclick = () => {
   }
 
   const output = document.createElement("canvas");
-  output.width = canvas.width;
-  output.height = canvas.height;
-
   const outputCtx = output.getContext("2d");
 
-  // Re-render at the working image's full resolution
-  // without relying on the displayed canvas dimensions.
-  const previous = canvas;
+  const previousFlag = includeTextInRender;
 
-  render();
+  try {
+    // Include all text and shapes in the exported photograph.
+    includeTextInRender = true;
+    render();
 
-  outputCtx.drawImage(previous, 0, 0);
+    output.width = canvas.width;
+    output.height = canvas.height;
+
+    outputCtx.drawImage(canvas, 0, 0);
+
+  } catch (error) {
+    alert("Export failed. Please try again.");
+    console.error(error);
+    return;
+
+  } finally {
+    // Restore the normal editing preview.
+    includeTextInRender = previousFlag;
+    render();
+    syncTextLayer();
+  }
 
   output.toBlob(blob => {
     if (!blob) {
@@ -1271,12 +3230,13 @@ $("download").onclick = () => {
     const link = document.createElement("a");
 
     link.href = url;
-    link.download = "lumora-edited.png";
+    link.download = "FAIZA-photo.png";
     link.click();
 
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, "image/png");
 };
+
 
 // INITIAL DISPLAY
 
@@ -3370,7 +5330,7 @@ function showTool(tool) {
 
   // Hide all editing panels
   document.querySelectorAll(
-    ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section"
+    ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section, .text-section, .creative-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
@@ -3526,7 +5486,9 @@ function showEditorPanel(panelSelector) {
     ".reshape-section, " +
     ".face-section, " +
     ".retouch-section, " +
-    "#light, #colour, #beauty"
+    "#light, #colour, #beauty, " +
+    ".text-section, " +
+    ".creative-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
@@ -3541,7 +5503,6 @@ function showEditorPanel(panelSelector) {
     selectedPanel.classList.add("active");
   }
 }
-
 // RESIZE
 document.querySelector('[data-tool="resize"]')
   ?.addEventListener("click", () => {
@@ -3576,7 +5537,16 @@ document.querySelector('[data-tool="reshape"]')
   ?.addEventListener("click", () => {
     showEditorPanel(".reshape-section");
   });
-
+// Text
+document.querySelector('[data-tool="text"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".text-section");
+  });
+// CREATIVE STUDIO
+document.querySelector('[data-tool="creative"]')
+  ?.addEventListener("click", () => {
+    showEditorPanel(".creative-section");
+  });
 ///////////////////////////////////////////
 
 // Show only the selected filter category
@@ -3784,4 +5754,3 @@ document.getElementById("resetStraighten").addEventListener("click", () => {
     render();
   }
 });
-
