@@ -2590,23 +2590,7 @@ $("creativeBackward").addEventListener("click", () => moveLayerPosition("backwar
 $("creativeToFront").addEventListener("click", () => moveLayerPosition("front"));
 $("creativeToBack").addEventListener("click", () => moveLayerPosition("back"));
 
-document.getElementById("selectPhotoLayer").addEventListener("click", () => {
-  if (!imageLoaded) {
-    alert("Please upload a photo first.");
-    return;
-  }
 
-  selectedLayer = "photo";
-  selectedCreativeId = null;
-  selectedTextId = null;
-  selectedShapeId = null;
-
-  document.querySelectorAll(
-    ".text-box, .shape-box, .creative-box"
-  ).forEach(box => box.classList.remove("selected"));
-
-  console.log("Photo layer selected:", selectedLayer);
-});
 window.addEventListener("resize", syncTextLayer);
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////
