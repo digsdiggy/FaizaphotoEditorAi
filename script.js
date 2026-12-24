@@ -3781,6 +3781,10 @@ let subjectDragStartY = 0;
 let subjectStartX = 0;
 let subjectStartY = 0;
 let bgReplacementImageURL = null;
+// FAIZA — Video background support
+let bgReplacementVideo = null;
+let bgReplacementVideoURL = null;
+let bgVideoFrameRequest = null;
 let bgImageFit = "cover";
 const bgModelURL =
   "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite";
@@ -3971,7 +3975,47 @@ function applyBackgroundEffect() {
       drawWidth,
       drawHeight
     );
+  } else if (
+    backgroundMode === "video" &&
+    bgReplacementVideo &&
+    bgReplacementVideo.readyState >= 2
+  ) {
+    // Draw the moving video background.
+    const videoWidth = bgReplacementVideo.videoWidth;
+    const videoHeight = bgReplacementVideo.videoHeight;
 
+    let drawWidth;
+    let drawHeight;
+
+    if (bgImageFit === "contain") {
+      const scale = Math.min(
+        width / videoWidth,
+        height / videoHeight
+      );
+
+      drawWidth = videoWidth * scale;
+      drawHeight = videoHeight * scale;
+
+    } else {
+      const scale = Math.max(
+        width / videoWidth,
+        height / videoHeight
+      );
+
+      drawWidth = videoWidth * scale;
+      drawHeight = videoHeight * scale;
+    }
+
+    const x = (width - drawWidth) / 2;
+    const y = (height - drawHeight) / 2;
+
+    backgroundContext.drawImage(
+      bgReplacementVideo,
+      x,
+      y,
+      drawWidth,
+      drawHeight
+    );
   } else if (backgroundMode === "blur") {
     // Blur only the background.
     const blurAmount = Number(bgBlur.value);
@@ -4102,43 +4146,131 @@ bgImageButton.addEventListener("click", () => {
 
   bgImageUpload.click();
 });
+/////////////////////////
+// Keep the video background moving in the preview.
+function updateVideoBackgroundFrame() {
+  if (
+    !bgReplacementVideo ||
+    backgroundMode !== "video"
+  ) return;
 
-// Load the selected replacement background.
+  render();
+
+  bgVideoFrameRequest =
+    requestAnimationFrame(updateVideoBackgroundFrame);
+}
+/////////////////////////
+
+// Load an image or video replacement background.
 bgImageUpload.addEventListener("change", (event) => {
   const file = event.target.files[0];
 
   if (!file) return;
 
-  if (!file.type.startsWith("image/")) {
-    bgMessage.textContent = "Please choose an image file.";
-    return;
+  // Stop any previously loaded video.
+  if (bgReplacementVideo) {
+    bgReplacementVideo.pause();
+    bgReplacementVideo = null;
   }
 
-  if (bgReplacementImageURL) {
-    URL.revokeObjectURL(bgReplacementImageURL);
+  if (bgVideoFrameRequest) {
+    cancelAnimationFrame(bgVideoFrameRequest);
+    bgVideoFrameRequest = null;
   }
 
-  bgReplacementImageURL = URL.createObjectURL(file);
+  // VIDEO BACKGROUND
+  if (file.type.startsWith("video/")) {
 
-  const newImage = new Image();
+    if (bgReplacementVideoURL) {
+      URL.revokeObjectURL(bgReplacementVideoURL);
+    }
 
-  newImage.onload = () => {
-    bgReplacementImage = newImage;
-    backgroundMode = "image";
+    if (bgReplacementImageURL) {
+      URL.revokeObjectURL(bgReplacementImageURL);
+      bgReplacementImageURL = null;
+    }
 
-    bgMessage.textContent = "Replacement background loaded.";
-    render();
-  };
+    bgReplacementImage = null;
 
-  newImage.onerror = () => {
-    bgMessage.textContent = "Could not load that background image.";
-    URL.revokeObjectURL(bgReplacementImageURL);
-    bgReplacementImageURL = null;
-  };
+    bgReplacementVideoURL = URL.createObjectURL(file);
 
-  newImage.src = bgReplacementImageURL;
+    const video = document.createElement("video");
 
-  // Allow selecting the same file again later.
+    video.src = bgReplacementVideoURL;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+
+    video.onloadeddata = async () => {
+      bgReplacementVideo = video;
+      backgroundMode = "video";
+
+      try {
+        await video.play();
+
+        bgMessage.textContent = "Video background loaded.";
+
+        render();
+        updateVideoBackgroundFrame();
+
+      } catch (error) {
+        bgMessage.textContent =
+          "Tap again to start the video background.";
+      }
+    };
+
+    video.onerror = () => {
+      bgMessage.textContent = "Could not load that video.";
+
+      URL.revokeObjectURL(bgReplacementVideoURL);
+      bgReplacementVideoURL = null;
+      bgReplacementVideo = null;
+    };
+
+    video.load();
+
+  // IMAGE BACKGROUND
+  } else if (file.type.startsWith("image/")) {
+
+    if (bgReplacementImageURL) {
+      URL.revokeObjectURL(bgReplacementImageURL);
+    }
+
+    if (bgReplacementVideoURL) {
+      URL.revokeObjectURL(bgReplacementVideoURL);
+      bgReplacementVideoURL = null;
+    }
+
+    bgReplacementVideo = null;
+
+    bgReplacementImageURL = URL.createObjectURL(file);
+
+    const newImage = new Image();
+
+    newImage.onload = () => {
+      bgReplacementImage = newImage;
+      backgroundMode = "image";
+
+      bgMessage.textContent = "Replacement background loaded.";
+      render();
+    };
+
+    newImage.onerror = () => {
+      bgMessage.textContent =
+        "Could not load that background image.";
+
+      URL.revokeObjectURL(bgReplacementImageURL);
+      bgReplacementImageURL = null;
+    };
+
+    newImage.src = bgReplacementImageURL;
+
+  } else {
+    bgMessage.textContent =
+      "Please choose an image or supported video.";
+  }
+
   event.target.value = "";
 });
 
