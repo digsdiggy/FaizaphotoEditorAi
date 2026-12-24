@@ -92,20 +92,7 @@
       <small>Resize</small>
     </button>
 
-    <button class="tool-icon" type="button" data-tool="straighten">
-      <span>⤾</span>
-      <small>Straighten</small>
-    </button>
 
-    <button class="tool-icon" type="button" data-tool="light">
-      <span>☼</span>
-      <small>Light</small>
-    </button>
-
-    <button class="tool-icon" type="button" data-tool="colour">
-      <span>◉</span>
-      <small>Colour</small>
-    </button>
 
     <button class="tool-icon" type="button" data-tool="beauty">
       <span>✧</span>
@@ -454,6 +441,8 @@ max="180"
           <button class="tab active" data-tab="light">Light</button>
           <button class="tab" data-tab="colour">Colour</button>
           <button class="tab" data-tab="beauty">Beauty</button>
+ 
+  <button class="tab" data-tab="ai-face">AI Face</button>
         </div>
 
         <div class="tool-content" id="light">
@@ -513,7 +502,45 @@ max="180"
           </div>
           <p class="hint">These are general image effects, not AI facial retouching.</p>
         </div>
+<div class="tool-content hidden" id="ai-face">
 
+  <div class="face-section">
+
+    <div class="face-heading">
+      <h3>AI Face Detection</h3>
+      <span id="faceStatus">NOT ANALYSED</span>
+    </div>
+
+    <button id="analyzeFace" class="face-button" type="button">
+      ✧ Analyse My Face
+    </button>
+
+    <div class="beauty-presets">
+      <!-- Keep your existing beauty preset controls here -->
+    </div>
+
+    <p id="faceMessage" class="hint">
+      Analyse your face to enable facial adjustments.
+    </p>
+
+    <div class="slider-control">
+      <label>Skin Retouch <output id="skinRetouchOut">0</output></label>
+      <input id="skinRetouch" type="range" min="0" max="100" value="0">
+    </div>
+
+    <div class="slider-control">
+      <label>Eye Brightness <output id="eyeBrightOut">0</output></label>
+      <input id="eyeBright" type="range" min="0" max="100" value="0">
+    </div>
+
+    <label class="toggle">
+      <input type="checkbox" id="showLandmarks">
+      Show Face Landmarks
+    </label>
+
+  </div>
+
+</div>
         
 <div class="filter-section">
   <h3>FAIZA Signature Filters</h3>
@@ -801,12 +828,7 @@ max="180"
     <input id="skinRetouch" type="range" min="0" max="100" value="0">
   </div>
 
-  <div class="slider-control">
-    <label>Teeth Whitening <output id="teethOut">0</output></label>
-    <input id="teeth" type="range" min="0" max="100" value="0">
-  </div>
-
-  <div class="slider-control">
+    <div class="slider-control">
     <label>Eye Brightness <output id="eyeBrightOut">0</output></label>
     <input id="eyeBright" type="range" min="0" max="100" value="0">
   </div>
@@ -843,7 +865,7 @@ max="180"
   <input
     type="file"
     id="bgImageUpload"
-    accept="image/jpeg,image/png,image/webp"
+    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
     hidden
   >
 
@@ -860,6 +882,19 @@ max="180"
       value="0"
     >
   </div>
+
+<div class="control-group">
+  <label for="subjectSize">Subject Size</label>
+  <input
+    type="range"
+    id="subjectSize"
+    min="50"
+    max="200"
+    value="100"
+    step="1"
+  />
+  <span id="subjectSizeOut">100%</span>
+</div>
 
   <div class="slider-control">
     <label>Background colour</label>
@@ -935,6 +970,55 @@ max="180"
       <output id="noseOut">0</output>
     </label>
     <input id="nose" type="range" min="0" max="30" value="0">
+  </div>
+
+  <hr>
+
+  <h4>Lips Enhancement</h4>
+
+  <div class="slider-control">
+    <label>
+      Lip fullness
+      <output id="lipFullnessOut">0</output>
+    </label>
+    <input
+      id="lipFullness"
+      type="range"
+      min="-100"
+      max="100"
+      value="0"
+    >
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Lip shape
+      <output id="lipShapeOut">0</output>
+    </label>
+    <input
+      id="lipShape"
+      type="range"
+      min="-20"
+      max="20"
+      value="0"
+    >
+  </div>
+   <hr>
+
+  <h4>Teeth Whitening</h4>
+
+  <div class="slider-control">
+    <label>
+      Whitening intensity
+      <output id="teethOut">0</output>
+    </label>
+    <input
+      id="teeth"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+    >
   </div>
 
   <button id="resetReshape" type="button">
