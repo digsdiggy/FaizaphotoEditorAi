@@ -2539,3 +2539,63 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
   background: rgba(196, 155, 112, 0.2);
   border-color: #c49b70;
 }
+
+/* FAIZA — FACE DETECTION PANEL VISIBILITY FIX */
+
+.face-section.active {
+  display: flex !important;
+  flex-direction: column;
+  gap: 17px;
+}
+
+#ai-face .face-section .slider-control {
+  display: block !important;
+  width: 100%;
+}
+
+.face-section.active input[type="range"] {
+  display: block !important;
+  width: 100%;
+}
+/* FAIZA — AI FACE TAB VISIBILITY FIX */
+
+#ai-face {
+  display: none;
+  flex-direction: column;
+  gap: 20px;
+}
+
+#ai-face:not(.hidden) {
+  display: flex !important;
+}
+
+#ai-face .face-section {
+  display: flex !important;
+  flex-direction: column;
+  gap: 17px;
+  width: 100%;
+}
+
+#ai-face .slider-control {
+  display: block !important;
+  width: 100%;
+}
+
+#ai-face input[type="range"] {
+  display: block !important;
+  width: 100%;
+}
+/* FAIZA — AI FACE PRESET BUTTONS */
+
+#ai-face .beauty-presets button {
+  background: linear-gradient(110deg, #a65ca3, #71356f);
+  color: white;
+  border: 1px solid var(--gold);
+  opacity: 1 !important;
+  font-weight: 600;
+}
+
+#ai-face .beauty-presets button:disabled {
+  opacity: 1 !important;
+  color: #ffffff !important;
+}
