@@ -330,16 +330,26 @@ settings[id] = filterValue === undefined
 
 document.querySelectorAll(".tab").forEach(tab => {
   tab.onclick = () => {
+
     document.querySelectorAll(".tab").forEach(item => {
       item.classList.remove("active");
     });
 
     document.querySelectorAll(".tool-content").forEach(content => {
       content.classList.add("hidden");
+      content.classList.remove("active");
     });
 
+    const panel = $(tab.dataset.tab);
+
+    if (!panel) {
+      console.error("FAIZA: Panel not found:", tab.dataset.tab);
+      return;
+    }
+
     tab.classList.add("active");
-    $(tab.dataset.tab).classList.remove("hidden");
+    panel.classList.remove("hidden");
+    panel.classList.add("active");
   };
 });
 
@@ -3760,6 +3770,16 @@ let backgroundSegmenter = null;
 let subjectMaskCanvas = null;
 let backgroundMode = "original";
 let bgReplacementImage = null;
+// FAIZA — Movable foreground subject
+let subjectX = 0;
+let subjectY = 0;
+let subjectScale = 1;
+
+let subjectDragging = false;
+let subjectDragStartX = 0;
+let subjectDragStartY = 0;
+let subjectStartX = 0;
+let subjectStartY = 0;
 let bgReplacementImageURL = null;
 let bgImageFit = "cover";
 const bgModelURL =
@@ -3862,6 +3882,7 @@ if (!imageLoaded) {
 
     subjectMaskCanvas = maskCanvas;
     backgroundMode = "original";
+    
 
     bgStatus.textContent = "SUBJECT DETECTED";
     bgMessage.textContent =
@@ -4007,7 +4028,25 @@ function applyBackgroundEffect() {
     ctx.drawImage(background, 0, 0);
   }
 
-  ctx.drawImage(subject, 0, 0);
+// Draw the foreground subject with independent position and scale.
+ctx.save();
+
+ctx.translate(
+  width / 2 + subjectX,
+  height / 2 + subjectY
+);
+
+ctx.scale(subjectScale, subjectScale);
+
+ctx.drawImage(
+  subject,
+  -width / 2,
+  -height / 2,
+  width,
+  height
+);
+
+ctx.restore();
 }
 
 // Wrap the current render function so all existing edits are preserved.
@@ -4140,6 +4179,80 @@ bgColour.addEventListener("input", () => {
   }
 });
 
+const subjectSizeControl = document.getElementById("subjectSize");
+const subjectSizeOutput = document.getElementById("subjectSizeOut");
+
+subjectSizeControl.addEventListener("input", () => {
+  subjectScale = Number(subjectSizeControl.value) / 100;
+
+  subjectSizeOutput.textContent =
+    subjectSizeControl.value + "%";
+
+  if (subjectMaskCanvas && backgroundMode !== "original") {
+    render();
+  }
+});
+
+// =====================================
+// FAIZA — MOVE THE EXTRACTED SUBJECT
+// =====================================
+
+let subjectPointerId = null;
+
+function startSubjectDrag(event) {
+  if (!imageLoaded) return;
+  if (!subjectMaskCanvas) return;
+  if (backgroundMode === "original") return;
+  if (healingEnabled.checked) return;
+
+  event.preventDefault();
+
+  subjectDragging = true;
+  subjectPointerId = event.pointerId;
+
+  subjectDragStartX = getHealingPosition(event).x;
+  subjectDragStartY = getHealingPosition(event).y;
+
+  subjectStartX = subjectX;
+  subjectStartY = subjectY;
+
+  if (canvas.setPointerCapture) {
+    canvas.setPointerCapture(event.pointerId);
+  }
+}
+
+function moveSubjectDrag(event) {
+  if (!subjectDragging) return;
+  if (event.pointerId !== subjectPointerId) return;
+
+  event.preventDefault();
+
+  const position = getHealingPosition(event);
+
+  subjectX =
+    subjectStartX + position.x - subjectDragStartX;
+
+  subjectY =
+    subjectStartY + position.y - subjectDragStartY;
+
+  render();
+}
+
+function endSubjectDrag(event) {
+  if (!subjectDragging) return;
+  if (event.pointerId !== subjectPointerId) return;
+
+  subjectDragging = false;
+  subjectPointerId = null;
+}
+
+// Register subject movement controls.
+canvas.addEventListener("pointerdown", startSubjectDrag);
+canvas.addEventListener("pointermove", moveSubjectDrag);
+canvas.addEventListener("pointerup", endSubjectDrag);
+canvas.addEventListener("pointercancel", endSubjectDrag);
+canvas.addEventListener("lostpointercapture", endSubjectDrag);
+
 // ===========================================
 // FAIZA AI — STAGE 4
 // LANDMARK-BASED PORTRAIT RESHAPING
@@ -4149,14 +4262,17 @@ const reshapeControls = {
   eyeSize: document.getElementById("eyeSize"),
   faceSlim: document.getElementById("faceSlim"),
   jaw: document.getElementById("jaw"),
-  nose: document.getElementById("nose")
+  nose: document.getElementById("nose"),
+  lipFullness: document.getElementById("lipFullness"),
+  lipShape: document.getElementById("lipShape")
 };
-
 const reshapeOutputs = {
   eyeSize: document.getElementById("eyeSizeOut"),
   faceSlim: document.getElementById("faceSlimOut"),
   jaw: document.getElementById("jawOut"),
-  nose: document.getElementById("noseOut")
+  nose: document.getElementById("noseOut"),
+  lipFullness: document.getElementById("lipFullnessOut"),
+  lipShape: document.getElementById("lipShapeOut")
 };
 
 let reshapeEnabled = false;
@@ -4485,7 +4601,98 @@ function applyPortraitReshape() {
   }
 
   applyShapeWarp();
+  // =====================================
+  // FAIZA — AI LIP ENHANCEMENT
+  // =====================================
 
+  const lipFullness = Number(
+    reshapeControls.lipFullness.value
+  );
+
+  const lipShape = Number(
+    reshapeControls.lipShape.value
+  );
+
+  // Locate the mouth using MediaPipe landmarks.
+  const leftLip = getReshapePoint(face, 61);
+  const rightLip = getReshapePoint(face, 291);
+  const upperLip = getReshapePoint(face, 13);
+  const lowerLip = getReshapePoint(face, 14);
+
+  if (leftLip && rightLip && upperLip && lowerLip) {
+
+    const mouthWidth = Math.hypot(
+      rightLip.x - leftLip.x,
+      rightLip.y - leftLip.y
+    );
+
+    const mouthCentre = {
+      x: (leftLip.x + rightLip.x) / 2,
+      y: (upperLip.y + lowerLip.y) / 2
+    };
+
+    // Apply overall lip fullness.
+    if (lipFullness !== 0) {
+
+      destinationContext.clearRect(
+        0, 0, width, height
+      );
+
+      warpAroundPoint(
+        sourceContext,
+        destinationContext,
+        mouthCentre.x,
+        mouthCentre.y,
+        mouthWidth * 0.65,
+        lipFullness * 0.35
+      );
+
+      const temporary = sourceContext;
+      sourceContext = destinationContext;
+      destinationContext = temporary;
+    }
+
+    // Adjust upper/lower lip balance.
+    if (lipShape !== 0) {
+
+     const upperStrength = lipShape * 0.65;
+const lowerStrength = -lipShape * 0.65;
+
+      destinationContext.clearRect(
+        0, 0, width, height
+      );
+
+      warpAroundPoint(
+        sourceContext,
+        destinationContext,
+        upperLip.x,
+        upperLip.y,
+        mouthWidth * 0.48,
+        upperStrength
+      );
+
+      const temporary = sourceContext;
+      sourceContext = destinationContext;
+      destinationContext = temporary;
+
+      destinationContext.clearRect(
+        0, 0, width, height
+      );
+
+      warpAroundPoint(
+        sourceContext,
+        destinationContext,
+        lowerLip.x,
+        lowerLip.y,
+        mouthWidth * 0.38,
+        lowerStrength
+      );
+
+      const temporary2 = sourceContext;
+      sourceContext = destinationContext;
+      destinationContext = temporary2;
+    }
+  }
   // Display the finished reshaped image.
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(sourceContext.canvas, 0, 0);
@@ -5017,6 +5224,13 @@ upload.addEventListener("change", () => {
 
   subjectMaskCanvas = null;
   backgroundMode = "original";
+  // Reset foreground position and size.
+subjectX = 0;
+subjectY = 0;
+subjectScale = 1;
+subjectDragging = false;
+subjectSizeControl.value = 100;
+subjectSizeOutput.textContent = "100%";  
   bgBlur.value = 0;
   bgBlurOut.textContent = "0";
   bgStatus.textContent = "READY";
@@ -5462,8 +5676,7 @@ function showEditorPanel(panelSelector) {
   document.querySelectorAll(
     ".crop-panel, " +
     ".resize-section, " +
-    ".straighten-section, " +
-    ".tool-content, " +
+       ".tool-content, " +
     ".filter-section, " +
     ".background-section, " +
     ".healing-section, " +
@@ -5494,10 +5707,10 @@ document.querySelector('[data-tool="resize"]')
   });
 
 // STRAIGHTEN
-document.querySelector('[data-tool="straighten"]')
-  ?.addEventListener("click", () => {
-    showEditorPanel(".straighten-section");
-  });
+//document.querySelector('[data-tool="straighten"]')
+//  ?.addEventListener("click", () => {
+  //  showEditorPanel(".straighten-section");
+//  });
 // Filters
 document.querySelector('[data-tool="filters"]')
   ?.addEventListener("click", () => {
