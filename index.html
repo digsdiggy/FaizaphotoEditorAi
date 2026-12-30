@@ -122,10 +122,7 @@
   <span>T</span>
   <small>Text</small>
 </button>
-    <button class="tool-icon creative-tool" data-tool="creative" type="button">
-  <span class="tool-icon-symbol">🎨</span>
-        <small>Creative Studio</small>
-</button>
+    
   </div>
 </div>
 
@@ -367,76 +364,7 @@ max="180"
   <button id="deleteShape" type="button">Delete Selected Shape</button>
 
 </div>
-
-
-<div class="creative-section">
-
-  <hr>
-
-  <h3>Creative Studio</h3>
-  <p class="hint">Decorate your photographs with beautiful built-in designs.</p>
-
-  <h4>Choose a Collection</h4>
-
-  <div class="slider-control">
-    <label for="creativeCategory">Design Category</label>
-    <select id="creativeCategory">
-      <option value="stickers">Stickers</option> 
-      <option value="floral-frames">Floral Frames</option>
-      <option value="vintage-frames">Vintage Frames</option>
-      <option value="flowers">Flowers & Decorative Corners</option>
-      <option value="backgrounds">Backgrounds</option>
-      </select>
-  </div>
-
-  <h4>Built-in Designs</h4>
-
-  <div id="creativeAssets" class="creative-assets">
-    <p class="hint">Choose a collection to explore its designs.</p>
-  </div>
-
-  <hr>
-
-  <h4>Selected Decoration</h4>
-
-  <div class="slider-control">
-    <label for="creativeSize">Size</label>
-    <input id="creativeSize" type="range" min="20" max="300" value="100">
-  </div>
-
-  <div class="slider-control">
-    <label for="creativeRotation">Rotation</label>
-    <input id="creativeRotation" type="range" min="-180" max="180" value="0">
-  </div>
-
-  <button id="duplicateCreative" type="button">Duplicate Decoration</button>
-  <button id="deleteCreative" type="button">Delete Decoration</button>
-<hr>
-
-<h4>Position</h4>
-<p class="hint">Arrange your decorations in layers.</p>
-
-<div class="creative-position-controls">
- 
-  <button id="creativeForward" type="button">
-    Bring Forward
-  </button>
-
-  <button id="creativeBackward" type="button">
-    Send Backward
-  </button>
-
-  <button id="creativeToFront" type="button">
-    Bring to Front
-  </button>
-
-  <button id="creativeToBack" type="button">
-    Send to Back
-  </button>
-</div>
-</div>
-
-        
+      
 <div class="tool-tabs">
           <button class="tab active" data-tab="light">Light</button>
           <button class="tab" data-tab="colour">Colour</button>
@@ -511,13 +439,20 @@ max="180"
       <span id="faceStatus">NOT ANALYSED</span>
     </div>
 
-    <button id="analyzeFace" class="face-button" type="button">
-      ✧ Analyse My Face
-    </button>
+   <button id="analyzeFace" class="face-button" type="button">
+  ✧ Analyse My Face
+</button>
+<button
+  id="previewSkinMask"
+  class="face-button"
+  type="button"
+>
+  Preview AI Skin Detection
+</button>
+<button id="resetFaceStudio" class="face-button" type="button">
+  ↺ Reset AI Face Studio
+</button>
 
-    <div class="beauty-presets">
-      <!-- Keep your existing beauty preset controls here -->
-    </div>
 
     
        <!-- FAIZA — MAKEUP STUDIO -->
@@ -630,7 +565,62 @@ max="180"
   value="0"
 >
     </div>
+<!-- FAIZA — LIP LINER STUDIO -->
 
+<div class="makeup-control">
+  <label for="lipLinerColour">Lip Liner Colour</label>
+  <input
+    type="color"
+    id="lipLinerColour"
+    value="#8b3548"
+  />
+</div>
+
+<div class="makeup-control">
+  <label for="lipLinerIntensity">Lip Liner Intensity</label>
+  <input
+    type="range"
+    id="lipLinerIntensity"
+    min="0"
+    max="100"
+    value="0"
+  />
+  <span id="lipLinerIntensityOut">0%</span>
+</div>
+
+<div class="makeup-control">
+  <label for="lipLinerThickness">Lip Liner Thickness</label>
+  <input
+    type="range"
+    id="lipLinerThickness"
+    min="1"
+    max="100"
+    value="35"
+  />
+  <span id="lipLinerThicknessOut">35%</span>
+</div>
+
+<div class="makeup-control">
+  <label for="lipLinerBlend">Lip Liner Blending</label>
+  <input
+    type="range"
+    id="lipLinerBlend"
+    min="0"
+    max="100"
+    value="50"
+  />
+  <span id="lipLinerBlendOut">50%</span>
+</div>
+
+<div class="makeup-control">
+  <button
+    id="matchLipLiner"
+    type="button"
+    class="face-button"
+  >
+    Match Lipstick Colour
+  </button>
+</div>
     <div class="slider-control">
       <label for="eyeshadowColour">Eyeshadow colour</label>
       <input id="eyeshadowColour" type="color" value="#8b648f">
@@ -661,6 +651,33 @@ max="180"
   value="0"
 >
     </div>
+    <!-- FAIZA — EYE MAKEUP LOOKS -->
+
+<div class="slider-control">
+  <label for="eyeLook">Eye Makeup Look</label>
+  <select id="eyeLook">
+    <option value="natural">Natural / No-Makeup</option>
+    <option value="catEye">Cat-Eye / Winged Look</option>
+    <option value="smoky">Smoky Eye</option>
+    <option value="shimmer">Shimmery / Monochromatic</option>
+    <option value="cutCrease">Cut Crease</option>
+    <option value="halo">Halo Eye</option>
+  </select>
+</div>
+
+<div class="slider-control">
+  <label for="eyeLookIntensity">
+    Eye Look Intensity
+    <output id="eyeLookIntensityOut">50</output>
+  </label>
+  <input
+    id="eyeLookIntensity"
+    type="range"
+    min="0"
+    max="100"
+    value="50"
+  >
+</div>
 
     <div class="slider-control">
      <label for="eyelashIntensity">
@@ -687,7 +704,50 @@ max="180"
   value="0"
 >
     </div>
+<!-- FAIZA — CURVED EYEBROW STUDIO -->
 
+<div class="makeup-control">
+  <label for="eyebrowStyle">Eyebrow Style</label>
+  <select id="eyebrowStyle">
+    <option value="natural">Natural Curve</option>
+    <option value="highArch">High Arch</option>
+    <option value="rounded">Rounded Curve</option>
+    <option value="softAngled">Soft Angled</option>
+  </select>
+</div>
+
+<div class="makeup-control">
+  <label for="eyebrowThickness">Eyebrow Thickness</label>
+  <input
+    type="range"
+    id="eyebrowThickness"
+    min="1"
+    max="100"
+    value="50"
+  >
+  <span id="eyebrowThicknessOut">50%</span>
+</div>
+
+<div class="makeup-control">
+  <label for="eyebrowColour">Eyebrow Colour</label>
+  <input
+    type="color"
+    id="eyebrowColour"
+    value="#49302b"
+  >
+</div>
+
+<div class="makeup-control">
+  <label for="eyebrowArch">Eyebrow Arch</label>
+  <input
+    type="range"
+    id="eyebrowArch"
+    min="0"
+    max="100"
+    value="50"
+  >
+  <span id="eyebrowArchOut">50%</span>
+</div>
     <div class="slider-control">
       <label for="blushColour">Blush colour</label>
       <input id="blushColour" type="color" value="#e88991">
@@ -704,6 +764,93 @@ max="180"
   value="0"
 >
     </div>
+    
+    
+<div class="slider-control">
+  <label for="blushStyle">Blush style</label>
+  <select id="blushStyle">
+    <option value="cream">Soft Cream</option>
+    <option value="powder">Powder Blush</option>
+    <option value="sunset">Sunset Blush</option>
+    <option value="draping">Blush Draping</option>
+    <option value="underEye">Under-eye Blush</option>
+    <option value="berry">Berry Blush</option>
+  </select>
+</div>
+
+<div class="slider-control">
+  <label for="blushPlacement">Blush placement</label>
+  <select id="blushPlacement">
+    <option value="apples">Apples of cheeks</option>
+    <option value="high">High cheekbones</option>
+    <option value="temples">Cheeks and temples</option>
+    <option value="underEye">Under the eyes</option>
+    <option value="full">Full cheek area</option>
+  </select>
+</div>
+
+<div class="slider-control">
+  <label for="blushBlend">
+    Blush blending <output id="blushBlendOut">70</output>
+  </label>
+  <input id="blushBlend" type="range"
+    min="0" max="100" value="70">
+</div>
+
+<div class="slider-control">
+  <label for="blushFinish">Blush finish</label>
+  <select id="blushFinish">
+    <option value="natural">Natural</option>
+    <option value="matte">Matte</option>
+    <option value="satin">Satin</option>
+    <option value="dewy">Dewy</option>
+  </select>
+</div>
+
+<!-- FAIZA — UNDER-EYE HIGHLIGHT -->
+
+<div class="makeup-control">
+  <label for="underEyeHighlight">
+    Under-Eye Highlight
+  </label>
+  <input
+    type="range"
+    id="underEyeHighlight"
+    min="0"
+    max="100"
+    value="0"
+  >
+  <span id="underEyeHighlightOut">0%</span>
+</div>
+
+<div class="makeup-control">
+  <label for="underEyeColour">
+    Highlight Colour
+  </label>
+  <input
+    type="color"
+    id="underEyeColour"
+    value="#f6d9c8"
+  >
+</div>
+
+<div class="makeup-control">
+  <label for="underEyeBlend">
+    Highlight Soft Blending
+  </label>
+  <input
+    type="range"
+    id="underEyeBlend"
+    min="0"
+    max="100"
+    value="75"
+  >
+  <span id="underEyeBlendOut">75%</span>
+</div>
+    <label class="toggle">
+      <input type="checkbox" id="showLandmarks">
+      Show Face Landmarks
+    </label>
     <p id="faceMessage" class="hint">
       Analyse your face to enable facial adjustments.
     </p>
@@ -755,10 +902,7 @@ max="180"
       Hairstyle previews and recommendations will be enabled when the AI hairstyle engine is connected.
     </p>
   </div>
-    <label class="toggle">
-      <input type="checkbox" id="showLandmarks">
-      Show Face Landmarks
-    </label>
+
 
   </div>
 
@@ -1304,7 +1448,7 @@ max="180"
 
   <footer>FAIZA PHOTO EDITOR</footer>
 </div>
-<script defer src="libraries/opencv.js"></script>
+
 <script defer src="script.js"></script>
   </body>
 </html>
