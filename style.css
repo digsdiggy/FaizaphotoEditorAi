@@ -232,6 +232,8 @@ background-position:
 
 .hidden { display: none !important; }
 
+/* FAIZA — TOOL PANEL VISIBILITY */
+
 .tool-content {
   display: flex;
   flex-direction: column;
@@ -2147,25 +2149,8 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
   accent-color: var(--gold);
 }
 
-.resize-section,
-.straighten-section {
-  display: none;
-}
 
-.resize-section.active,
-.straighten-section.active {
-  display: block;
-}
-/* Hide Resize and Straighten unless explicitly selected */
-.resize-section:not(.active),
-.straighten-section:not(.active) {
-  display: none !important;
-}
-
-.resize-section.active,
-.straighten-section.active {
-  display: block !important;
-}
+/* FAIZA — RESIZE AND STRAIGHTEN VISIBILITY */
 
 .resize-section,
 .straighten-section {
@@ -2573,10 +2558,13 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
   gap: 20px;
 }
 
-#ai-face:not(.hidden) {
+#ai-face.active {
   display: flex !important;
 }
 
+#ai-face:not(.active) {
+  display: none !important;
+}
 #ai-face .face-section {
   display: flex !important;
   flex-direction: column;
@@ -2606,4 +2594,13 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
 #ai-face .beauty-presets button:disabled {
   opacity: 1 !important;
   color: #ffffff !important;
+}
+#resetFaceStudio {
+  background: linear-gradient(110deg, #a65ca3, #71356f);
+  color: #ffffff !important;
+  border: 1px solid var(--gold);
+  opacity: 1 !important;
+  font-weight: 600;
+  width: 100%;
+  margin-top: 10px;
 }
