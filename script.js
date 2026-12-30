@@ -1,4 +1,24 @@
+// FAIZA — LOAD OPENCV
+/*const opencvScript = document.createElement("script");
 
+opencvScript.src =
+  "https://cdn.jsdelivr.net/gh/digsdiggy/FaizaphotoEditorAi@main/libraries/opencv.js";
+
+opencvScript.onload = () => {
+  console.log(
+    "FAIZA AI: OpenCV script downloaded. Checking runtime..."
+  );
+};
+
+opencvScript.onerror = () => {
+  console.error(
+    "FAIZA AI: OpenCV script failed to download."
+  );
+};
+
+document.head.appendChild(opencvScript);
+console.log("FAIZA AI: OpenCV loader added to page.");
+*/
 const canvas = document.getElementById("photoCanvas");
 // Select the photo as an editable layer.
 const textLayer = document.getElementById("textLayer");
@@ -2076,61 +2096,7 @@ $("deleteShape").addEventListener("click", deleteSelectedShape);
 // SHOW BUILT-IN CREATIVE ASSETS
 
 
-function showCreativeAssets() {
-  const category = $("creativeCategory").value;
-  const container = $("creativeAssets");
 
-  container.innerHTML = "";
-
-  const assets = creativeLibrary[category] || [];
-
-  assets.forEach(asset => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "creative-asset";
-
-    const preview = document.createElement("span");
-    preview.className = "creative-asset-preview";
-
-    if (asset.image) {
-      const img = document.createElement("img");
-      img.src = asset.image;
-      img.alt = asset.name;
-      img.style.width = "100%";
-      img.style.height = "100%";
-      img.style.objectFit = "contain";
-      preview.appendChild(img);
-    } else {
-      preview.textContent = asset.symbol || (
-        asset.type === "tape" ? "▰" :
-        asset.type === "paper" ? "▤" : "▣"
-      );
-
-      if (asset.colour) {
-        preview.style.color = asset.colour;
-      }
-    }
-
-    const label = document.createElement("small");
-    label.textContent = asset.name;
-
-    button.append(preview, label);
-
-    button.addEventListener("click", () => {
-      addCreativeItem(asset);
-    });
-
-    container.appendChild(button);
-  });
-}
-
-
-$("creativeCategory").addEventListener(
-  "change",
-  showCreativeAssets
-);
-
-showCreativeAssets();
 
 //////////////////////////////////////////////////////////
 // ADD A CREATIVE DECORATION TO THE PHOTO
@@ -2589,16 +2555,7 @@ document.querySelector(".creative-section")?.addEventListener("click", function(
   }
 });
 ///////////////////
-$("creativeSize").addEventListener("input", updateCreativeItem);
-$("creativeRotation").addEventListener("input", updateCreativeItem);
-$("deleteCreative").addEventListener("click", deleteCreativeItem);
-$("duplicateCreative").addEventListener("click", duplicateCreativeItem);
 
-// Shared layer position controls
-$("creativeForward").addEventListener("click", () => moveLayerPosition("forward"));
-$("creativeBackward").addEventListener("click", () => moveLayerPosition("backward"));
-$("creativeToFront").addEventListener("click", () => moveLayerPosition("front"));
-$("creativeToBack").addEventListener("click", () => moveLayerPosition("back"));
 
 
 window.addEventListener("resize", syncTextLayer);
@@ -3243,7 +3200,10 @@ syncControls();
 let faceLandmarker = null;
 let facePoints = [];
 let faceDetected = false;
-
+// FAIZA — SEPARATE FACE SKIN SEGMENTATION
+let skinSegmenter = null;
+let faceSkinMaskCanvas = null;
+let protectedFaceSkinMaskCanvas = null;
 let faceSettings = {
   skin: 0,
   teeth: 0,
@@ -3255,6 +3215,307 @@ const faceIds = {
   teeth: "teeth",
   eyes: "eyeBright"
 };
+
+
+// =====================================
+// FAIZA — MAKEUP STUDIO CONTROLS
+// =====================================
+
+const makeupControls = {
+  makeupIntensity: $("makeupIntensity"),
+  foundationColour: $("foundationColour"),
+foundationCoverage: $("foundationCoverage"),
+foundationBlend: $("foundationBlend"),
+  lipstickIntensity: $("lipstickIntensity"),
+  lipstickColour: $("lipstickColour"),
+  lipLinerColour: $("lipLinerColour"),
+lipLinerIntensity: $("lipLinerIntensity"),
+lipLinerThickness: $("lipLinerThickness"),
+lipLinerBlend: $("lipLinerBlend"),
+  eyeshadowIntensity: $("eyeshadowIntensity"),
+  eyeshadowColour: $("eyeshadowColour"),
+  eyelinerIntensity: $("eyelinerIntensity"),
+  eyeLook: $("eyeLook"),
+eyeLookIntensity: $("eyeLookIntensity"),
+  eyelashIntensity: $("eyelashIntensity"),
+  eyebrowIntensity: $("eyebrowIntensity"),
+  eyebrowStyle: $("eyebrowStyle"),
+eyebrowThickness: $("eyebrowThickness"),
+eyebrowColour: $("eyebrowColour"),
+eyebrowArch: $("eyebrowArch"),
+  blushIntensity: $("blushIntensity"),
+  blushColour: $("blushColour"),
+  underEyeHighlight: $("underEyeHighlight"),
+underEyeColour: $("underEyeColour"),
+underEyeBlend: $("underEyeBlend")
+  
+};
+
+const makeupOutputs = {
+  makeupIntensity: $("makeupIntensityOut"),
+  foundationCoverage: $("foundationCoverageOut"),
+foundationBlend: $("foundationBlendOut"),
+  lipstickIntensity: $("lipstickIntensityOut"),
+  lipLinerIntensity: $("lipLinerIntensityOut"),
+lipLinerThickness: $("lipLinerThicknessOut"),
+lipLinerBlend: $("lipLinerBlendOut"),
+  eyeshadowIntensity: $("eyeshadowIntensityOut"),
+  eyelinerIntensity: $("eyelinerIntensityOut"),
+  eyelashIntensity: $("eyelashIntensityOut"),
+  eyebrowIntensity: $("eyebrowIntensityOut"),
+  eyebrowThickness: $("eyebrowThicknessOut"),
+eyebrowArch: $("eyebrowArchOut"),
+  blushIntensity: $("blushIntensityOut"),
+  underEyeHighlight: $("underEyeHighlightOut"),
+underEyeBlend: $("underEyeBlendOut")
+};
+
+// FAIZA — FOUNDATION CONTROL LISTENERS
+
+["foundationCoverage", "foundationBlend"].forEach(key => {
+  const control = makeupControls[key];
+  const output = makeupOutputs[key];
+
+  control.addEventListener("input", () => {
+    output.textContent = control.value + "%";
+
+    if (faceDetected) {
+      render();
+    }
+  });
+});
+
+makeupControls.foundationColour.addEventListener("input", () => {
+  if (faceDetected) {
+    render();
+  }
+});
+
+// =====================================
+// FAIZA — MAKEUP STUDIO SLIDER DISPLAYS
+// =====================================
+
+Object.keys(makeupControls).forEach(key => {
+  const control = makeupControls[key];
+  const output = makeupOutputs[key];
+
+  if (!control) return;
+
+  // Show the starting value.
+  if (output) {
+    output.textContent = control.value;
+  }
+
+  // Update the display whenever the control changes.
+  control.addEventListener("input", () => {
+    if (output) {
+      output.textContent = control.value;
+    }
+
+    // Face detection remains under the AI Face tab.
+    if (!faceDetected) {
+      const message = $("makeupMessage");
+
+if (message) {
+  message.textContent =
+    "Please analyse your face under AI Face first.";
+}
+    }
+  });
+});
+// =====================================
+// FAIZA — MAKEUP SETTINGS
+// =====================================
+
+let makeupSettings = {
+  intensity: 50,
+  lipstick: 0,
+  lipstickColour: "#d94b70",
+  lipLinerColour: "#8b3548",
+lipLinerIntensity: 0,
+lipLinerThickness: 35,
+lipLinerBlend: 50,
+  eyeshadow: 0,
+  eyeshadowColour: "#9b65a8",
+  eyeliner: 0,
+  eyeLook: "natural",
+eyeLookIntensity: 50,
+  eyelashes: 0,
+  eyebrowStyle: "natural",
+eyebrowThickness: 50,
+eyebrowColour: "#49302b",
+eyebrowArch: 50,
+  eyebrows: 0,
+  blush: 0,
+  blushColour: "#e87585",
+  blushStyle: "cream",
+blushPlacement: "apples",
+blushBlend: 70,
+blushFinish: "natural",
+  underEyeHighlight: 0,
+underEyeColour: "#f6d9c8",
+underEyeBlend: 75
+};
+// =====================================
+// FAIZA — CONNECT MAKEUP SETTINGS
+// =====================================
+
+const makeupSettingMap = {
+  makeupIntensity: "intensity",
+  lipstickIntensity: "lipstick",
+  lipstickColour: "lipstickColour",
+  lipLinerColour: "lipLinerColour",
+lipLinerIntensity: "lipLinerIntensity",
+lipLinerThickness: "lipLinerThickness",
+lipLinerBlend: "lipLinerBlend",
+  eyeshadowIntensity: "eyeshadow",
+  eyeshadowColour: "eyeshadowColour",
+  eyelinerIntensity: "eyeliner",
+  eyeLook: "eyeLook",
+eyeLookIntensity: "eyeLookIntensity",
+  eyelashIntensity: "eyelashes",
+  eyebrowIntensity: "eyebrows",
+  eyebrowStyle: "eyebrowStyle",
+eyebrowThickness: "eyebrowThickness",
+eyebrowColour: "eyebrowColour",
+eyebrowArch: "eyebrowArch",
+  blushIntensity: "blush",
+  blushColour: "blushColour",
+  underEyeHighlight: "underEyeHighlight",
+underEyeColour: "underEyeColour",
+underEyeBlend: "underEyeBlend"
+};
+
+Object.entries(makeupSettingMap).forEach(([controlId, setting]) => {
+  const control = makeupControls[controlId];
+
+  if (!control) return;
+
+  control.addEventListener("input", () => {
+    makeupSettings[setting] =
+      control.type === "range"
+        ? Number(control.value)
+        : control.value;
+
+    if (faceDetected) {
+  render();
+}
+
+const message = $("makeupMessage");
+
+if (message) {
+  message.textContent = faceDetected
+    ? "Makeup settings updated."
+    : "Please analyse your face under AI Face first.";
+}
+  if (controlId === "eyeLookIntensity") {
+  const output = $("eyeLookIntensityOut");
+
+  if (output) {
+    output.textContent = control.value;
+  }
+}});
+});
+/////////////////////////////////////////////////////////////////////
+
+  // =====================================
+  // FAIZA — NATURAL AND GLAMOUR PRESETS
+  // =====================================
+
+  function setMakeupPreset(preset) {
+    const values = preset === "glamour"
+      ? {
+          makeupIntensity: 100,
+        foundationCoverage: 100,
+foundationBlend: 70,
+        
+          lipstickIntensity: 85,
+          eyeshadowIntensity: 80,
+          eyelinerIntensity: 85,
+          eyelashIntensity: 90,
+          eyebrowIntensity: 70,
+          blushIntensity: 20,
+          lipstickColour: "#b51f50",
+          eyeshadowColour: "#75416f",
+          blushColour: "#e45b78"
+        }
+      : {
+          makeupIntensity: 65,
+          lipstickIntensity: 35,
+          eyeshadowIntensity: 25,
+          eyelinerIntensity: 20,
+          eyelashIntensity: 30,
+          eyebrowIntensity: 25,
+          blushIntensity: 25,
+          lipstickColour: "#d98288",
+          eyeshadowColour: "#bd9a91",
+          blushColour: "#e9a0a0"
+        };
+
+    Object.entries(values).forEach(([id, value]) => {
+      const control = makeupControls[id];
+
+      if (!control) return;
+
+      control.value = value;
+      control.dispatchEvent(new Event("input", {
+        bubbles: true
+      }));
+    });
+// FAIZA — CONNECT SKIN RETOUCH TO MAKEUP PRESETS
+
+const skinRetouchLevel =
+  preset === "glamour" ? 85 : 25;
+
+const skinRetouchControl = $("skinRetouch");
+const skinRetouchOutput = $("skinRetouchOut");
+
+if (skinRetouchControl) {
+  skinRetouchControl.value = skinRetouchLevel;
+}
+
+if (skinRetouchOutput) {
+  skinRetouchOutput.textContent = skinRetouchLevel;
+}
+
+// Update the actual face-processing setting.
+faceSettings.skin = skinRetouchLevel;
+   makeupSettings.intensity = values.makeupIntensity;
+
+const message = $("makeupMessage");
+
+if (message) {
+  message.textContent =
+    preset === "glamour"
+      ? "Glamour makeup selected."
+      : "Natural makeup selected.";
+}
+
+if (faceDetected) render();
+  }
+
+  $("makeupNatural").addEventListener("click", () => {
+    setMakeupPreset("natural");
+  });
+
+  $("makeupGlamour").addEventListener("click", () => {
+    setMakeupPreset("glamour");
+  });
+$("matchLipLiner").addEventListener("click", () => {
+  const lipstickColour = makeupControls.lipstickColour;
+  const lipLinerColour = makeupControls.lipLinerColour;
+
+  if (!lipstickColour || !lipLinerColour) return;
+
+  lipLinerColour.value = lipstickColour.value;
+
+  lipLinerColour.dispatchEvent(
+    new Event("input", { bubbles: true })
+  );
+});
+////////////////////////////////////////////////////////////////
+
+
 
 function faceMessage(message) {
   $("faceMessage").textContent = message;
@@ -3277,6 +3538,98 @@ function polygonPath(points, indices) {
 
   path.closePath();
   return path;
+}
+
+ // =====================================
+ // FAIZA — EXPANDED FACIAL SKIN MASK
+ // =====================================
+
+
+function createExpandedSkinMask(face, w, h) {
+
+  const mask = document.createElement("canvas");
+  mask.width = w;
+  mask.height = h;
+
+  const maskCtx = mask.getContext("2d");
+
+  // Original facial mask with soft edge expansion.
+  const expansion = Math.max(3, w * 0.008);
+
+  maskCtx.save();
+
+  maskCtx.fillStyle = "#ffffff";
+  maskCtx.shadowColor = "#ffffff";
+  maskCtx.shadowBlur = expansion;
+  maskCtx.shadowOffsetX = 0;
+  maskCtx.shadowOffsetY = 0;
+
+  maskCtx.fill(polygonPath(face, faceOval));
+
+  maskCtx.restore();
+
+  // FAIZA — ADDITIONAL UPPER FOREHEAD COVERAGE.
+  // Follow the forehead contour and extend it gently upwards.
+
+  const foreheadIndices = [
+    234,127,162,21,54,103,67,109,
+    10,
+    338,297,332,284,251,389,356,454
+  ];
+
+  const foreheadPoints = foreheadIndices
+    .map(index => face[index])
+    .filter(Boolean);
+
+  if (foreheadPoints.length === foreheadIndices.length) {
+
+    const foreheadPath = new Path2D();
+    const count = foreheadPoints.length;
+
+    // Original forehead boundary, from one temple to the other.
+    foreheadPoints.forEach((p, i) => {
+      const x = p.x * w;
+      const y = p.y * h;
+
+      if (i === 0) foreheadPath.moveTo(x, y);
+      else foreheadPath.lineTo(x, y);
+    });
+
+    // Return along a gently raised boundary.
+    for (let i = count - 1; i >= 0; i--) {
+
+      const p = foreheadPoints[i];
+
+      const progress = i / (count - 1);
+      const lift = Math.sin(progress * Math.PI) * h * 0.018;
+
+      foreheadPath.lineTo(
+        p.x * w,
+        p.y * h - lift
+      );
+    }
+
+    foreheadPath.closePath();
+
+    maskCtx.save();
+    maskCtx.fillStyle = "#ffffff";
+    maskCtx.fill(foreheadPath);
+    maskCtx.restore();
+  }
+
+  // Protect the eyes and mouth.
+  maskCtx.save();
+
+  maskCtx.globalCompositeOperation = "destination-out";
+  maskCtx.fillStyle = "#000000";
+
+  maskCtx.fill(polygonPath(face, leftEye));
+  maskCtx.fill(polygonPath(face, rightEye));
+  maskCtx.fill(polygonPath(face, innerMouth));
+
+  maskCtx.restore();
+
+  return mask;
 }
 
 const faceOval = [
@@ -3362,8 +3715,10 @@ const button = event.currentTarget;
 
     const result = faceLandmarker.detect(source);
 
-    facePoints = result.faceLandmarks || [];
-    faceDetected = facePoints.length > 0;
+   facePoints = result.faceLandmarks || [];
+faceDetected = facePoints.length > 0;
+
+protectedFaceSkinMaskCanvas = null;
    
 $("enableReshape").disabled = !faceDetected;
     if (!faceDetected) {
@@ -3371,7 +3726,15 @@ $("enableReshape").disabled = !faceDetected;
       faceMessage("No face was detected. Try a clearer portrait.");
       return;
     }
+// Prepare the protected AI facial skin mask.
+try {
+  protectedFaceSkinMaskCanvas =
+    await createProtectedFaceSkinMask();
 
+  console.log("FAIZA AI skin mask ready.");
+} catch (error) {
+  console.error("AI skin mask preparation failed:", error);
+}
     $("faceStatus").textContent =
       facePoints.length + " FACE(S) FOUND";
 
@@ -3392,9 +3755,12 @@ $("enableReshape").disabled = !faceDetected;
 ///////////////////////////////////////////
 $("analyzeFace").addEventListener("click", analyseFace);
 $("analyzeReshapeFace").addEventListener("click", analyseFace);
+document
+  .getElementById("previewSkinMask")
+  .addEventListener("click", previewFaceSkinMask);
 ////////////////////////////////////////////
 
-$("analyzeFace").addEventListener("click", analyseFace);
+
 
 // FACE CONTROL INPUTS
 
@@ -3564,31 +3930,116 @@ if (smooth > 0) {
   applyAutomaticBlemishRepair(smooth);
 }
   // =====================================
+// FAIZA — NATURAL FULL-COVERAGE FOUNDATION
+// =====================================
+
+// =====================================
+// FAIZA — FULL FACE FOUNDATION
+// =====================================
+
+const foundationCoverage =
+  Number($("foundationCoverage").value) / 100;
+
+const foundationBlend =
+  Number($("foundationBlend").value) / 100;
+
+const foundationColour =
+  $("foundationColour").value;
+
+if (foundationCoverage > 0) {
+
+  points.forEach(face => {
+
+    const foundationMask =
+      document.createElement("canvas");
+
+    foundationMask.width = w;
+    foundationMask.height = h;
+
+    const foundationCtx =
+      foundationMask.getContext("2d");
+
+    // Use the existing full-face boundary.
+    // Use the improved AI facial skin mask.
+foundationCtx.fillStyle = "#ffffff";
+
+if (protectedFaceSkinMaskCanvas) {
+  foundationCtx.drawImage(
+    protectedFaceSkinMaskCanvas,
+    0,
+    0,
+    w,
+    h
+  );
+} else {
+  foundationCtx.fill(
+    polygonPath(face, faceOval)
+  );
+}
+    // Protect eyes, eyebrows and lips.
+    foundationCtx.globalCompositeOperation =
+      "destination-out";
+
+    foundationCtx.fill(polygonPath(face, leftEye));
+    foundationCtx.fill(polygonPath(face, rightEye));
+    foundationCtx.fill(polygonPath(face, innerMouth));
+
+    foundationCtx.globalCompositeOperation =
+      "source-over";
+
+    // Soften the foundation boundary.
+    const softenedMask =
+      document.createElement("canvas");
+
+    softenedMask.width = w;
+    softenedMask.height = h;
+
+    const softenedCtx =
+      softenedMask.getContext("2d");
+
+    softenedCtx.filter = "blur(4px)";
+    softenedCtx.drawImage(foundationMask, 0, 0);
+    softenedCtx.filter = "none";
+
+    // Apply foundation colour only inside the face.
+    const foundationLayer =
+      document.createElement("canvas");
+
+    foundationLayer.width = w;
+    foundationLayer.height = h;
+
+    const layerCtx =
+      foundationLayer.getContext("2d");
+
+    layerCtx.fillStyle = foundationColour;
+    layerCtx.fillRect(0, 0, w, h);
+
+    layerCtx.globalCompositeOperation =
+      "destination-in";
+
+    layerCtx.drawImage(softenedMask, 0, 0);
+
+    // Blend with the original photograph.
+    ctx.save();
+
+    ctx.globalAlpha =
+      foundationCoverage * (0.15 + foundationBlend * 0.45);
+
+    ctx.drawImage(foundationLayer, 0, 0);
+
+    ctx.restore();
+  });
+}
+
+  // =====================================
   // 1. ADVANCED SKIN SMOOTHING
   // =====================================
 
   if (smooth > 0) {
     points.forEach(face => {
-      const mask = document.createElement("canvas");
-      mask.width = w;
-      mask.height = h;
-
-      const maskCtx = mask.getContext("2d");
-
-      const facePath = polygonPath(face, faceOval);
-
-      maskCtx.fillStyle = "white";
-      maskCtx.fill(facePath);
-
-      // Protect eyes and mouth.
-      maskCtx.globalCompositeOperation = "destination-out";
-
-      maskCtx.fill(polygonPath(face, leftEye));
-      maskCtx.fill(polygonPath(face, rightEye));
-      maskCtx.fill(polygonPath(face, innerMouth));
-
-      maskCtx.globalCompositeOperation = "source-over";
-
+    const mask = protectedFaceSkinMaskCanvas
+  ? protectedFaceSkinMaskCanvas
+  : createExpandedSkinMask(face, w, h);
       // Smoothing increases with intensity.
       const intensity = smooth / 100;
 
@@ -3711,6 +4162,850 @@ if (smooth > 0) {
       });
     });
   }
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+  
+  // =====================================
+  // FAIZA — COMPLETE VIRTUAL MAKEUP ENGINE
+  // =====================================
+
+  const overall = makeupSettings.intensity / 100;
+
+  if (overall > 0) {
+    points.forEach(face => {
+
+      // Convert facial landmark indices into a canvas path.
+      function makeupPath(indices) {
+        const path = new Path2D();
+
+        indices.forEach((index, i) => {
+          const point = face[index];
+          if (!point) return;
+
+          const x = point.x * w;
+          const y = point.y * h;
+
+          if (i === 0) path.moveTo(x, y);
+          else path.lineTo(x, y);
+        });
+
+        path.closePath();
+        return path;
+      }
+
+      function makeupPoint(index) {
+        const p = face[index];
+        if (!p) return null;
+
+        return {
+          x: p.x * w,
+          y: p.y * h
+        };
+      }
+
+      // ---------------------------------
+      // 1. LIPSTICK
+      // ---------------------------------
+
+      const lipAmount =
+        makeupSettings.lipstick / 100 * overall;
+
+      if (lipAmount > 0) {
+        const outerLip = [
+          61,185,40,39,37,0,267,269,270,409,
+          291,375,321,405,314,17,84,181,91,146
+        ];
+
+        const innerLip = [
+          78,191,80,81,82,13,312,311,310,415,
+          308,324,318,402,317,14,87,178,88,95
+        ];
+
+        const lipPath = new Path2D();
+        const outer = makeupPath(outerLip);
+        const inner = makeupPath(innerLip);
+
+        // Compound path: leaves the mouth opening clear.
+        lipPath.addPath(outer);
+        lipPath.addPath(inner);
+
+        ctx.save();
+        ctx.globalAlpha = lipAmount * 0.72;
+        ctx.fillStyle = makeupSettings.lipstickColour;
+        ctx.fill(lipPath, "evenodd");
+        ctx.restore();
+      }
+
+      // ---------------------------------
+      // 1B. FAIZA — LIP LINER
+      // ---------------------------------
+
+      const lipLinerAmount =
+        makeupSettings.lipLinerIntensity / 100 * overall;
+
+      if (lipLinerAmount > 0) {
+
+        const outerLip = [
+          61,185,40,39,37,0,267,269,270,409,
+          291,375,321,405,314,17,84,181,91,146
+        ];
+
+        const linerPath = makeupPath(outerLip);
+
+        const linerThickness =
+          w * (0.0015 +
+          (makeupSettings.lipLinerThickness / 100) * 0.005);
+
+        const linerBlend =
+          (makeupSettings.lipLinerBlend / 100) *
+          w * 0.0015;
+
+        ctx.save();
+
+        ctx.globalAlpha = lipLinerAmount * 0.9;
+        ctx.strokeStyle = makeupSettings.lipLinerColour;
+        ctx.lineWidth = linerThickness;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Softens the liner according to the blending slider.
+        ctx.filter = `blur(${linerBlend}px)`;
+
+        ctx.stroke(linerPath);
+
+        ctx.restore();
+      }
+
+      // ---------------------------------
+      // 2. EYESHADOW
+      // ---------------------------------
+
+      // ---------------------------------
+// FAIZA — CURVED UPPER EYELID EYESHADOW
+// ---------------------------------
+
+const shadowAmount =
+  makeupSettings.eyeshadow / 100 * overall;
+
+if (shadowAmount > 0) {
+
+  // Upper eyelid contours.
+  const shadowEyes = [
+    [263, 466, 388, 387, 386, 385, 384, 398, 362],
+    [33, 246, 161, 160, 159, 158, 157, 173, 133]
+  ];
+
+  shadowEyes.forEach(indices => {
+
+    const eyePoints = indices
+      .map(index => makeupPoint(index))
+      .filter(Boolean);
+
+    if (eyePoints.length < 5) return;
+
+    // Position the shadow above the eyelid.
+    const offset = h * 0.016;
+
+    const shadowPoints = eyePoints.map(p => ({
+      x: p.x,
+      y: p.y - offset
+    }));
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.moveTo(shadowPoints[0].x, shadowPoints[0].y);
+
+    // Smooth curved line through the upper eyelid.
+    for (let i = 1; i < shadowPoints.length - 1; i++) {
+
+      const current = shadowPoints[i];
+      const next = shadowPoints[i + 1];
+
+      ctx.quadraticCurveTo(
+        current.x,
+        current.y,
+        (current.x + next.x) / 2,
+        (current.y + next.y) / 2
+      );
+    }
+
+    const last = shadowPoints[shadowPoints.length - 1];
+
+    ctx.lineTo(last.x, last.y);
+
+    ctx.strokeStyle = makeupSettings.eyeshadowColour;
+    ctx.lineWidth = Math.max(3, h * 0.018);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.globalAlpha = shadowAmount * 0.65;
+
+    ctx.stroke();
+    ctx.restore();
+  });
+}
+      
+// =============================================
+// FAIZA — PROFESSIONAL EYE MAKEUP LOOKS
+// =============================================
+
+const eyeLook = makeupSettings.eyeLook || "natural";
+
+const eyeLookAmount =
+  makeupSettings.eyeLookIntensity / 100;
+
+if (eyeLookAmount > 0) {
+
+  const eyeContours = [
+    [263, 466, 388, 387, 386, 385, 384, 398, 362],
+    [33, 246, 161, 160, 159, 158, 157, 173, 133]
+  ];
+
+  eyeContours.forEach(indices => {
+
+    const points = indices
+      .map(index => makeupPoint(index))
+      .filter(Boolean);
+
+    if (points.length < 5) return;
+
+    const outer = points[0];
+    const inner = points[points.length - 1];
+
+    const centreX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+    const centreY = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+
+    const eyeWidth = Math.abs(inner.x - outer.x);
+    const radius = Math.max(eyeWidth * 0.55, 8);
+
+    ctx.save();
+
+    // Smoky and soft eye shadow.
+    if (
+      eyeLook === "natural" ||
+      eyeLook === "smoky" ||
+      eyeLook === "shimmer"
+    ) {
+
+      const gradient = ctx.createRadialGradient(
+        centreX,
+        centreY - h * 0.012,
+        1,
+        centreX,
+        centreY - h * 0.012,
+        radius
+      );
+
+      if (eyeLook === "natural") {
+        gradient.addColorStop(0, "rgba(150,105,85,0.55)");
+        gradient.addColorStop(1, "rgba(150,105,85,0)");
+      }
+
+      if (eyeLook === "smoky") {
+        gradient.addColorStop(0, "rgba(48,32,55,0.85)");
+        gradient.addColorStop(0.65, "rgba(75,50,75,0.55)");
+        gradient.addColorStop(1, "rgba(48,32,55,0)");
+      }
+
+      if (eyeLook === "shimmer") {
+        gradient.addColorStop(0, "rgba(205,165,190,0.75)");
+        gradient.addColorStop(1, "rgba(205,165,190,0)");
+      }
+
+      ctx.fillStyle = gradient;
+      ctx.globalAlpha = eyeLookAmount * 0.65;
+      ctx.beginPath();
+      ctx.ellipse(
+        centreX,
+        centreY - h * 0.012,
+        radius,
+        h * 0.035,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+
+    // Cat-eye: additional upward wing.
+    if (eyeLook === "catEye") {
+
+      const direction = outer.x < inner.x ? -1 : 1;
+
+      ctx.beginPath();
+      ctx.moveTo(outer.x, outer.y);
+      ctx.quadraticCurveTo(
+        outer.x + direction * eyeWidth * 0.18,
+        outer.y - h * 0.025,
+        outer.x + direction * eyeWidth * 0.35,
+        outer.y - h * 0.045
+      );
+
+      ctx.strokeStyle = "#24151b";
+      ctx.lineWidth = Math.max(2, w * 0.005);
+      ctx.lineCap = "round";
+      ctx.globalAlpha = eyeLookAmount * 0.9;
+      ctx.stroke();
+    }
+
+    // Cut crease: curved definition above the eyelid.
+    if (eyeLook === "cutCrease") {
+
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y - h * 0.035);
+
+      for (let i = 1; i < points.length; i++) {
+        ctx.lineTo(
+          points[i].x,
+          points[i].y - h * 0.035
+        );
+      }
+
+      ctx.strokeStyle = "#70465f";
+      ctx.lineWidth = Math.max(2, h * 0.004);
+      ctx.globalAlpha = eyeLookAmount * 0.85;
+      ctx.stroke();
+    }
+
+    // Halo: brighter centre with darker outer corners.
+    if (eyeLook === "halo") {
+
+      const halo = ctx.createRadialGradient(
+        centreX,
+        centreY,
+        1,
+        centreX,
+        centreY,
+        radius * 0.75
+      );
+
+      halo.addColorStop(0, "rgba(245,205,220,0.9)");
+      halo.addColorStop(0.55, "rgba(175,115,150,0.35)");
+      halo.addColorStop(1, "rgba(65,40,65,0)");
+
+      ctx.fillStyle = halo;
+      ctx.globalAlpha = eyeLookAmount * 0.8;
+
+      ctx.beginPath();
+      ctx.ellipse(
+        centreX,
+        centreY,
+        radius * 0.75,
+        h * 0.025,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+    }
+
+    ctx.restore();
+  });
+}
+
+      // ---------------------------------
+      // 3. EYELINER
+      // ---------------------------------
+
+      const linerAmount =
+        makeupSettings.eyeliner / 100 * overall;
+
+      if (linerAmount > 0) {
+        [leftEye, rightEye].forEach(indices => {
+          const valid = indices
+            .map(index => face[index])
+            .filter(Boolean);
+
+          if (valid.length < 3) return;
+
+          ctx.save();
+          ctx.beginPath();
+
+          valid.forEach((p, i) => {
+            const x = p.x * w;
+            const y = p.y * h;
+
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+
+          ctx.strokeStyle = "#24151b";
+         ctx.lineWidth = Math.max(2, w * 0.0045);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.globalAlpha = linerAmount * 0.85;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+     
+// ---------------------------------
+// FAIZA — BALANCED UPPER AND LOWER EYELASHES
+// ---------------------------------
+
+const lashAmount =
+  makeupSettings.eyelashes / 100 * overall;
+
+if (lashAmount > 0) {
+
+  const lashEyes = [
+    {
+      // Upper eyelid contour
+      upper: [263, 466, 388, 387, 386, 385, 384, 398, 362],
+
+      // Lower eyelid contour
+      lower: [263, 249, 390, 373, 374, 380, 381, 382, 362]
+    },
+    {
+      // Upper eyelid contour
+      upper: [33, 246, 161, 160, 159, 158, 157, 173, 133],
+
+      // Lower eyelid contour
+      lower: [33, 7, 163, 144, 145, 153, 154, 155, 133]
+    }
+  ];
+
+  lashEyes.forEach(eye => {
+const drawLashes = (indices, isUpper) => {
+
+  const pts = indices
+    .map(index => makeupPoint(index))
+    .filter(Boolean);
+
+  if (pts.length < 5) return;
+
+  const centreX =
+    pts.reduce((sum, p) => sum + p.x, 0) / pts.length;
+
+  ctx.save();
+
+  ctx.strokeStyle = "#21151b";
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.globalAlpha = isUpper
+    ? lashAmount * 0.85
+    : lashAmount * 0.65;
+
+  ctx.lineWidth = isUpper
+    ? Math.max(1.2, w * 0.002)
+    : Math.max(1, w * 0.0013);
+
+  pts.forEach((p, i) => {
+
+    const outward = p.x < centreX ? -1 : 1;
+
+    const length = isUpper
+      ? h * (0.012 + lashAmount * 0.016)
+      : h * (0.005 + lashAmount * 0.007);
+
+    const vertical = isUpper ? -1 : 1;
+
+    ctx.beginPath();
+
+    ctx.moveTo(p.x, p.y);
+
+    // Create a natural outward-curving lash.
+    ctx.bezierCurveTo(
+      p.x + outward * length * 0.15,
+      p.y + vertical * length * 0.45,
+      p.x + outward * length * 0.55,
+      p.y + vertical * length * 0.65,
+      p.x + outward * length * 0.75,
+      p.y + vertical * length
+    );
+
+    ctx.stroke();
+  });
+
+  ctx.restore();
+};
+
+    // Enhance both lash lines using the same slider.
+    drawLashes(eye.upper, true);
+    drawLashes(eye.lower, false);
+  });
+}
+
+
+
+// =====================================
+// FAIZA — SCULPTED EYEBROW ENGINE V3
+// =====================================
+
+const browAmount =
+  makeupSettings.eyebrows / 100 * overall;
+
+if (browAmount > 0) {
+
+  const browDefinitions = [
+    [70, 63, 105, 66, 107],
+    [336, 296, 334, 293, 300]
+  ];
+
+  const arch = makeupSettings.eyebrowArch / 100;
+  const thickness = makeupSettings.eyebrowThickness / 100;
+  const style = makeupSettings.eyebrowStyle;
+
+  // Different arch profiles for each style.
+  const profiles = {
+    natural:    [0, 0.55, 1.0, 0.55, 0],
+    highArch:   [0, 1.0, 2.0, 0.9, 0],
+    rounded:    [0, 1.4, 1.5, 1.4, 0],
+    softAngled: [0, 0.25, 1.8, 0.65, 0]
+  };
+
+  const profile = profiles[style] || profiles.natural;
+
+  const noseCentre = makeupPoint(1);
+
+  if (noseCentre) {
+
+    browDefinitions.forEach(indices => {
+
+      const browPoints = indices
+        .map(index => makeupPoint(index))
+        .filter(Boolean)
+        .sort((a, b) =>
+          Math.abs(a.x - noseCentre.x) -
+          Math.abs(b.x - noseCentre.x)
+        );
+
+      if (browPoints.length !== 5) return;
+
+      const upper = [];
+      const lower = [];
+
+      for (let i = 0; i < 5; i++) {
+
+        const p = browPoints[i];
+        const previous = browPoints[Math.max(0, i - 1)];
+        const next = browPoints[Math.min(4, i + 1)];
+
+        const dx = next.x - previous.x;
+        const dy = next.y - previous.y;
+        const length = Math.hypot(dx, dy) || 1;
+
+        const normalX = -dy / length;
+        const normalY = dx / length;
+
+        const t = i / 4;
+
+        // Stronger and more noticeable thickness control.
+        const taper = 0.22 + Math.sin(Math.PI * t) * 0.78;
+
+        const width =
+          h * (0.002 + thickness * 0.026) * taper;
+
+        // Make each eyebrow style visibly different.
+        const lift =
+          h * (0.004 + arch * 0.025) * profile[i];
+
+        const centreY = p.y - lift;
+
+        upper.push({
+          x: p.x + normalX * width / 2,
+          y: centreY + normalY * width / 2
+        });
+
+        lower.push({
+          x: p.x - normalX * width / 2,
+          y: centreY - normalY * width / 2
+        });
+      }
+
+      // Smooth filled eyebrow shape.
+      const browPath = new Path2D();
+
+      browPath.moveTo(upper[0].x, upper[0].y);
+
+      for (let i = 1; i < upper.length - 1; i++) {
+        const midX = (upper[i].x + upper[i + 1].x) / 2;
+        const midY = (upper[i].y + upper[i + 1].y) / 2;
+
+        browPath.quadraticCurveTo(
+          upper[i].x,
+          upper[i].y,
+          midX,
+          midY
+        );
+      }
+
+      browPath.lineTo(upper[4].x, upper[4].y);
+
+      for (let i = 4; i > 1; i--) {
+        const midX = (lower[i].x + lower[i - 1].x) / 2;
+        const midY = (lower[i].y + lower[i - 1].y) / 2;
+
+        browPath.quadraticCurveTo(
+          lower[i].x,
+          lower[i].y,
+          midX,
+          midY
+        );
+      }
+
+      browPath.lineTo(lower[0].x, lower[0].y);
+      browPath.closePath();
+
+      ctx.save();
+
+      // No shadow: remove the unwanted dark area underneath.
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.globalAlpha = browAmount * 0.85;
+      ctx.fillStyle = makeupSettings.eyebrowColour;
+      ctx.fill(browPath);
+
+      // Fine hair-like details.
+      ctx.clip(browPath);
+      ctx.strokeStyle = makeupSettings.eyebrowColour;
+      ctx.lineWidth = Math.max(0.7, w * 0.0008);
+      ctx.lineCap = "round";
+      ctx.globalAlpha = browAmount * 0.28;
+
+      for (let i = 0; i < 36; i++) {
+
+        const t = i / 35;
+        const position = t * 4;
+        const index = Math.min(3, Math.floor(position));
+        const fraction = position - index;
+
+        const topX =
+          upper[index].x +
+          (upper[index + 1].x - upper[index].x) * fraction;
+
+        const topY =
+          upper[index].y +
+          (upper[index + 1].y - upper[index].y) * fraction;
+
+        const bottomX =
+          lower[index].x +
+          (lower[index + 1].x - lower[index].x) * fraction;
+
+        const bottomY =
+          lower[index].y +
+          (lower[index + 1].y - lower[index].y) * fraction;
+
+        ctx.beginPath();
+        ctx.moveTo(bottomX, bottomY);
+        ctx.lineTo(topX, topY);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    });
+  }
+}
+      // ---------------------------------
+      // 6. BLUSH
+      // ---------------------------------
+
+      
+      // ---------------------------------
+      // 6. FAIZA — ADVANCED BLUSH STUDIO
+      // ---------------------------------
+
+      const blushAmount =
+        makeupSettings.blush / 100 * overall;
+
+      if (blushAmount > 0) {
+
+        const style = makeupSettings.blushStyle || "cream";
+        const placement = makeupSettings.blushPlacement || "apples";
+        const blend = (makeupSettings.blushBlend ?? 70) / 100;
+        const finish = makeupSettings.blushFinish || "natural";
+        const blushColour = makeupSettings.blushColour;
+
+        const leftCheek = makeupPoint(50);
+        const rightCheek = makeupPoint(280);
+
+        if (leftCheek && rightCheek) {
+
+          let radius = w * 0.045;
+
+          if (style === "powder") radius *= 1.05;
+          if (style === "draping") radius *= 1.35;
+          if (style === "underEye") radius *= 0.85;
+          if (placement === "full") radius *= 1.35;
+
+          let alpha = blushAmount * 0.42;
+
+          if (style === "cream") alpha *= 1.05;
+          if (style === "powder") alpha *= 0.85;
+          if (style === "berry") alpha *= 1.2;
+
+          if (finish === "matte") alpha *= 0.9;
+          if (finish === "dewy") alpha *= 1.15;
+
+          const cheekPositions = [
+            { ...leftCheek },
+            { ...rightCheek }
+          ];
+
+          cheekPositions.forEach((p, index) => {
+
+            let x = p.x;
+            let y = p.y;
+
+            // Adjust blush placement.
+            if (placement === "high") {
+              y -= radius * 0.35;
+            }
+
+            if (placement === "temples" || style === "draping") {
+              x += index === 0 ? -radius * 0.45 : radius * 0.45;
+              y -= radius * 0.2;
+            }
+
+            if (placement === "underEye" || style === "underEye") {
+              y -= radius * 0.65;
+            }
+
+            if (placement === "full") {
+              y += radius * 0.12;
+            }
+
+            if (style === "sunset") {
+              radius *= 1.05;
+            }
+
+            const gradient = ctx.createRadialGradient(
+              x, y, radius * (0.1 + blend * 0.25),
+              x, y, radius * (1.1 + blend * 0.9)
+            );
+
+            gradient.addColorStop(0, blushColour);
+            gradient.addColorStop(
+              0.55,
+              blushColour + "99"
+            );
+            gradient.addColorStop(1, "rgba(0,0,0,0)");
+
+            ctx.save();
+
+            ctx.globalAlpha = Math.min(1, alpha);
+
+            if (finish === "dewy") {
+              ctx.globalCompositeOperation = "soft-light";
+            } else if (finish === "matte") {
+              ctx.globalCompositeOperation = "multiply";
+            } else {
+              ctx.globalCompositeOperation = "normal";
+            }
+
+            ctx.fillStyle = gradient;
+
+            ctx.beginPath();
+            ctx.ellipse(
+              x,
+              y,
+              radius * 1.15,
+              radius * 0.75,
+              index === 0 ? -0.2 : 0.2,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+
+            ctx.restore();
+          });
+        }
+      }
+      
+
+      // ---------------------------------
+// FAIZA — NATURAL UNDER-EYE HIGHLIGHT
+// ---------------------------------
+
+const highlightAmount =
+  makeupSettings.underEyeHighlight / 100 * overall;
+
+if (highlightAmount > 0) {
+
+  const lowerEyeContours = [
+    // Left eye lower contour
+    [362, 382, 381, 380, 374, 373, 390, 249, 263],
+
+    // Right eye lower contour
+    [133, 155, 154, 153, 145, 144, 163, 7, 33]
+  ];
+
+  lowerEyeContours.forEach(indices => {
+
+    const eyePoints = indices
+      .map(index => makeupPoint(index))
+      .filter(Boolean);
+
+    if (eyePoints.length < 5) return;
+
+    // Create a soft highlight band below the lower eyelid.
+   const depth = h * 0.045;
+
+    const highlightLayer =
+      document.createElement("canvas");
+
+    highlightLayer.width = w;
+    highlightLayer.height = h;
+
+    const highlightCtx =
+      highlightLayer.getContext("2d");
+
+    highlightCtx.beginPath();
+
+    highlightCtx.moveTo(
+      eyePoints[0].x,
+ 
+      eyePoints[0].y + h * 0.014
+    );
+
+    eyePoints.slice(1).forEach(p => {
+      highlightCtx.lineTo(
+        p.x,
+        p.y + h * 0.014
+      );
+    });
+
+    for (let i = eyePoints.length - 1; i >= 0; i--) {
+      highlightCtx.lineTo(
+        eyePoints[i].x,
+        eyePoints[i].y + depth
+      );
+    }
+
+    highlightCtx.closePath();
+
+    highlightCtx.fillStyle =
+      makeupSettings.underEyeColour;
+
+    highlightCtx.fill();
+
+    // Apply adjustable soft blending.
+    const blend =
+      makeupSettings.underEyeBlend / 100;
+
+    highlightCtx.globalCompositeOperation = "destination-in";
+
+    highlightCtx.filter =
+      `blur(${1 + blend * 5}px)`;
+
+    highlightCtx.drawImage(highlightLayer, 0, 0);
+
+    highlightCtx.filter = "none";
+
+    ctx.save();
+
+    ctx.globalAlpha = highlightAmount * 0.5;
+    ctx.drawImage(highlightLayer, 0, 0);
+
+    ctx.restore();
+  });
+}
+    });
+  }
 
   // =====================================
   // 5. FACIAL LANDMARK DISPLAY
@@ -3743,9 +5038,90 @@ if (smooth > 0) {
 
       ctx.restore();
     });
-  }
+  } 
 }
+///////////////////////////////////////
+// =====================================
+// FAIZA — RESET AI FACE STUDIO
+// =====================================
 
+const resetFaceStudioButton =
+  document.getElementById("resetFaceStudio");
+
+if (resetFaceStudioButton) {
+  resetFaceStudioButton.addEventListener("click", () => {
+
+    // Reset makeup controls to their starting values.
+    Object.entries(makeupControls).forEach(([key, control]) => {
+      if (!control) return;
+
+      if (control.type === "range") {
+        control.value = key === "makeupIntensity" ? 50 :
+          key === "foundationBlend" ? 70 : 0;
+      }
+    });
+
+    // Reset colour controls.
+    makeupControls.foundationColour.value = "#c99575";
+    makeupControls.lipstickColour.value = "#c44768";
+    makeupControls.eyeshadowColour.value = "#8b648f";
+    makeupControls.blushColour.value = "#e88991";
+
+    // Reset makeup settings.
+    makeupSettings = {
+      intensity: 50,
+      lipstick: 0,
+      lipstickColour: "#c44768",
+      eyeshadow: 0,
+      eyeshadowColour: "#8b648f",
+      eyeliner: 0,
+      eyelashes: 0,
+      eyebrows: 0,
+      blush: 0,
+      blushColour: "#e88991"
+    };
+
+    // Update slider displays.
+    Object.entries(makeupOutputs).forEach(([key, output]) => {
+      const control = makeupControls[key];
+
+      if (output && control) {
+        output.textContent =
+          control.value + (key.startsWith("foundation") ? "%" : "");
+      }
+    });
+
+    // Reset skin and eye enhancement.
+    $("skinRetouch").value = 0;
+    $("eyeBright").value = 0;
+
+    // Reset face effect settings.
+    faceSettings.skin = 0;
+    faceSettings.teeth = 0;
+    faceSettings.eyes = 0;
+
+    $("skinRetouchOut").textContent = "0";
+    $("eyeBrightOut").textContent = "0";
+    $("teeth").value = 0;
+    $("teethOut").textContent = "0";
+
+    // Restore natural makeup preset.
+    if (typeof setMakeupPreset === "function") {
+      setMakeupPreset("natural");
+    }
+
+    // Refresh the edited image.
+    if (faceDetected) {
+      render();
+    }
+
+    const message = $("faceMessage");
+    if (message) {
+      message.textContent = "AI Face Studio settings reset.";
+    }
+  });
+}
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Extend the existing rendering function.
 
 const originalRender = render;
@@ -3838,7 +5214,357 @@ async function loadBackgroundAI() {
 
   return backgroundSegmenter;
 }
+///////////////////////////////////////////
+// =====================================
+// FAIZA — FACE SKIN MODEL
+// Separate CPU instance for reliable category masks
+// =====================================
 
+async function loadSkinSegmentationAI() {
+  if (skinSegmenter) return skinSegmenter;
+
+  const vision = await import(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs"
+  );
+
+  const files = await vision.FilesetResolver.forVisionTasks(
+    bgWasmURL
+  );
+
+  skinSegmenter =
+    await vision.ImageSegmenter.createFromOptions(files, {
+      baseOptions: {
+        modelAssetPath: bgModelURL,
+        delegate: "CPU"
+      },
+      runningMode: "IMAGE",
+      outputCategoryMask: true,
+      outputConfidenceMasks: false
+    });
+
+  return skinSegmenter;
+}
+////////////////////////////////////////////
+// =====================================
+// FAIZA — CREATE FACE SKIN MASK
+// =====================================
+
+async function createFaceSkinSegmentation() {
+  if (!imageLoaded) {
+    throw new Error("Upload a photo first.");
+  }
+
+  const segmenter = await loadSkinSegmentationAI();
+
+  const result = segmenter.segment(source);
+
+  try {
+    if (!result.categoryMask) {
+      throw new Error("Face skin mask was not returned.");
+    }
+
+    const categoryMask = result.categoryMask;
+    const categories = categoryMask.getAsUint8Array();
+
+    const maskCanvas = document.createElement("canvas");
+    maskCanvas.width = categoryMask.width;
+    maskCanvas.height = categoryMask.height;
+
+    const maskContext = maskCanvas.getContext("2d");
+
+    const pixels = maskContext.createImageData(
+      maskCanvas.width,
+      maskCanvas.height
+    );
+
+    let faceSkinPixels = 0;
+
+    for (let i = 0; i < categories.length; i++) {
+      const isFaceSkin =
+  categories[i] === 2 || categories[i] === 3;
+      const p = i * 4;
+
+      pixels.data[p] = 255;
+      pixels.data[p + 1] = 255;
+      pixels.data[p + 2] = 255;
+      pixels.data[p + 3] = isFaceSkin ? 255 : 0;
+
+      if (isFaceSkin) faceSkinPixels++;
+    }
+
+    maskContext.putImageData(pixels, 0, 0);
+
+    faceSkinMaskCanvas = maskCanvas;
+
+    console.log(
+      "FAIZA face skin segmentation:",
+      faceSkinPixels,
+      "skin pixels detected."
+    );
+
+    return faceSkinMaskCanvas;
+
+  } finally {
+    if (result.close) result.close();
+  }
+}
+//////////////////////////////////////////
+// =====================================
+// FAIZA — PROTECT EYES AND MOUTH
+// =====================================
+
+// =====================================
+// FAIZA — REFINED PROTECTED SKIN MASK
+// =====================================
+
+async function createProtectedFaceSkinMask() {
+
+  const rawMask = await createFaceSkinSegmentation();
+
+  const protectedMask = document.createElement("canvas");
+  protectedMask.width = canvas.width;
+  protectedMask.height = canvas.height;
+
+  const maskContext = protectedMask.getContext("2d");
+
+  // Start with the AI-detected skin.
+  maskContext.drawImage(
+    rawMask,
+    0,
+    0,
+    protectedMask.width,
+    protectedMask.height
+  );
+
+  // Create the permitted facial area.
+  const faceArea = document.createElement("canvas");
+  faceArea.width = canvas.width;
+  faceArea.height = canvas.height;
+
+  const faceAreaContext = faceArea.getContext("2d");
+
+  facePoints.forEach(face => {
+
+    // Main facial boundary: excludes ears.
+    faceAreaContext.fillStyle = "#ffffff";
+    faceAreaContext.fill(polygonPath(face, faceOval));
+// FAIZA — EXTEND AI SKIN AREA TO BOTH EARS
+
+const leftSide = face[234];
+const rightSide = face[454];
+const forehead = face[10];
+const chin = face[152];
+
+if (leftSide && rightSide && forehead && chin) {
+
+  const faceWidth = Math.abs(
+    rightSide.x - leftSide.x
+  ) * canvas.width;
+
+  const faceHeight = Math.abs(
+    chin.y - forehead.y
+  ) * canvas.height;
+
+  const earWidth = faceWidth * 0.22;
+  const earHeight = faceHeight * 0.28;
+
+  [leftSide, rightSide].forEach(point => {
+
+    const direction =
+      point === leftSide
+        ? (leftSide.x < rightSide.x ? -1 : 1)
+        : (rightSide.x > leftSide.x ? 1 : -1);
+
+    const centreX =
+      point.x * canvas.width +
+      direction * faceWidth * 0.07;
+
+    const centreY =
+      point.y * canvas.height;
+
+    faceAreaContext.beginPath();
+
+    faceAreaContext.ellipse(
+      centreX,
+      centreY,
+      earWidth / 2,
+      earHeight / 2,
+      0,
+      0,
+      Math.PI * 2
+    );
+
+    faceAreaContext.fill();
+  });
+}
+    // Extend coverage across the upper forehead.
+    const foreheadIndices = [
+      234,127,162,21,54,103,67,109,
+      10,
+      338,297,332,284,251,389,356,454
+    ];
+
+    const foreheadPoints = foreheadIndices.map(
+      index => face[index]
+    );
+
+    if (foreheadPoints.some(point => !point)) return;
+
+    const foreheadPath = new Path2D();
+
+    foreheadPoints.forEach((p, i) => {
+      const x = p.x * canvas.width;
+      const y = p.y * canvas.height;
+
+      if (i === 0) foreheadPath.moveTo(x, y);
+      else foreheadPath.lineTo(x, y);
+    });
+
+    for (let i = foreheadPoints.length - 1; i >= 0; i--) {
+
+      const p = foreheadPoints[i];
+      const progress = i / (foreheadPoints.length - 1);
+
+      const lift =
+        Math.sin(progress * Math.PI) *
+        canvas.height * 0.090;
+
+      foreheadPath.lineTo(
+        p.x * canvas.width,
+        p.y * canvas.height - lift
+      );
+    }
+
+    foreheadPath.closePath();
+    faceAreaContext.fill(foreheadPath);
+  });
+
+  // Restrict the AI skin mask to the facial area.
+  maskContext.save();
+
+  maskContext.globalCompositeOperation = "destination-in";
+  maskContext.drawImage(faceArea, 0, 0);
+// FAIZA — ADD MISSING UPPER FOREHEAD SKIN
+
+maskContext.globalCompositeOperation = "source-over";
+maskContext.fillStyle = "#ffffff";
+
+facePoints.forEach(face => {
+
+  const foreheadIndices = [
+    234,127,162,21,54,103,67,109,
+    10,
+    338,297,332,284,251,389,356,454
+  ];
+
+  const points = foreheadIndices.map(
+    index => face[index]
+  );
+
+  if (points.some(point => !point)) return;
+
+  const foreheadPath = new Path2D();
+
+  points.forEach((p, i) => {
+    const x = p.x * canvas.width;
+    const y = p.y * canvas.height;
+
+    if (i === 0) foreheadPath.moveTo(x, y);
+    else foreheadPath.lineTo(x, y);
+  });
+
+  for (let i = points.length - 1; i >= 0; i--) {
+
+    const p = points[i];
+    const progress = i / (points.length - 1);
+
+    const lift =
+      Math.sin(progress * Math.PI) *
+      canvas.height * 0.090;
+
+    foreheadPath.lineTo(
+      p.x * canvas.width,
+      p.y * canvas.height - lift
+    );
+  }
+
+  foreheadPath.closePath();
+  maskContext.fill(foreheadPath);
+});
+  // Exclude both eyes.
+  maskContext.globalCompositeOperation = "destination-out";
+
+  facePoints.forEach(face => {
+
+    maskContext.fill(polygonPath(face, leftEye));
+    maskContext.fill(polygonPath(face, rightEye));
+
+    // Exclude the complete lips and mouth.
+    const outerLip = [
+      61,185,40,39,37,0,267,269,270,409,
+      291,375,321,405,314,17,84,181,91,146
+    ];
+
+    maskContext.fill(polygonPath(face, outerLip));
+  });
+
+  maskContext.restore();
+
+  return protectedMask;
+}
+/////////////////////////////////////////////////////////////////////////
+// =====================================
+// FAIZA — PREVIEW FACE SKIN MASK
+// =====================================
+
+async function previewFaceSkinMask() {
+  try {
+    faceMessage("Detecting facial skin...");
+
+    
+const mask = await createProtectedFaceSkinMask();
+    const preview = document.createElement("canvas");
+    preview.width = canvas.width;
+    preview.height = canvas.height;
+
+    const previewContext = preview.getContext("2d");
+
+    // Show the original photo.
+    previewContext.drawImage(source, 0, 0, preview.width, preview.height);
+
+    // Create a green overlay.
+    const overlay = document.createElement("canvas");
+    overlay.width = mask.width;
+    overlay.height = mask.height;
+
+    const overlayContext = overlay.getContext("2d");
+
+    overlayContext.fillStyle = "#00ff66";
+    overlayContext.fillRect(0, 0, overlay.width, overlay.height);
+
+    // Keep green only where the AI detected facial skin.
+    overlayContext.globalCompositeOperation = "destination-in";
+    overlayContext.drawImage(mask, 0, 0);
+
+    // Place the green skin mask over the original photo.
+    previewContext.globalAlpha = 0.55;
+    previewContext.drawImage(
+      overlay, 0, 0, preview.width, preview.height
+    );
+
+    previewContext.globalAlpha = 1;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(preview, 0, 0);
+
+    faceMessage("Green areas show detected facial skin.");
+
+  } catch (error) {
+    console.error("Skin preview failed:", error);
+    faceMessage("Could not create the facial skin preview.");
+  }
+}
+//////////////////////////////////////////////////////////////////////
 async function detectBackgroundSubject() {
 if (!imageLoaded) {
     bgMessage.textContent = "Upload a photo before detecting the subject.";
@@ -4830,7 +6556,7 @@ const lowerStrength = -lipShape * 0.65;
   ctx.drawImage(sourceContext.canvas, 0, 0);
 }
 
-
+///////////////////////////////////////////////////////////////
 // Integrate with the existing editor.
 render = function () {
   if (reshapeEnabled) {
@@ -5383,7 +7109,34 @@ subjectSizeOutput.textContent = "100%";
   $("enableReshape").textContent = "✧ Enable Reshaping";
 });
 
+/////////////////////////////////////////////////////
+// FAIZA — BLUSH STUDIO CONTROLS
 
+[
+  "blushStyle",
+  "blushPlacement",
+  "blushBlend",
+  "blushFinish"
+].forEach(id => {
+  const control = document.getElementById(id);
+
+  if (!control) return;
+
+  control.addEventListener("input", () => {
+    makeupSettings[id] =
+      control.type === "range"
+        ? Number(control.value)
+        : control.value;
+
+    if (id === "blushBlend") {
+      document.getElementById("blushBlendOut").textContent =
+        control.value;
+    }
+
+    render();
+  });
+});
+/////////////////////////////////////////////////////////////////////////////////////////////////////
 // ==========================================
 // FAIZA AI — OPENCV INITIALISATION
 // ==========================================
@@ -5514,13 +7267,24 @@ function applyAutomaticBlemishRepair(intensity) {
       const maskCtx = maskCanvas.getContext("2d");
 
       maskCtx.fillStyle = "white";
-      maskCtx.fill(polygonPath(face, faceOval));
 
+if (protectedFaceSkinMaskCanvas) {
+  maskCtx.drawImage(
+    protectedFaceSkinMaskCanvas,
+    0,
+    0,
+    w,
+    h
+  );
+} else {
+  maskCtx.fill(polygonPath(face, faceOval));
+}
       maskCtx.globalCompositeOperation = "destination-out";
 
       maskCtx.fill(polygonPath(face, leftEye));
       maskCtx.fill(polygonPath(face, rightEye));
       maskCtx.fill(polygonPath(face, innerMouth));
+      
 
       maskCtx.globalCompositeOperation = "source-over";
 
@@ -5714,7 +7478,6 @@ document.querySelectorAll(".tab").forEach(button => {
       tab.classList.toggle("active", tab === button);
     });
 
-    // Show selected editing controls
     toolPanels.forEach(panel => {
       panel.classList.toggle("active", panel.id === button.dataset.tab);
     });
@@ -5814,6 +7577,7 @@ function showEditorPanel(panelSelector) {
     ".healing-section, " +
     ".reshape-section, " +
     ".face-section, " +
+"#ai-face, " +
     ".retouch-section, " +
     "#light, #colour, #beauty, " +
     ".text-section, " +
