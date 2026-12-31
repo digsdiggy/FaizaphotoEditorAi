@@ -1407,27 +1407,67 @@ function syncTextLayer() {
     });
   });
 
+ 
   shapeItems.forEach(item => {
     const box = document.getElementById("shape-box-" + item.id);
     if (!box) return;
 
+    const diameter = Math.min(item.width, item.height);
+    const isCircle = item.type === "circle";
+
+    const shapeWidth = isCircle ? diameter : item.width;
+    const shapeHeight = isCircle ? diameter : item.height;
+
+    const shapeLeft = isCircle
+      ? item.x + (item.width - diameter) / 2
+      : item.x;
+
+    const shapeTop = isCircle
+      ? item.y + (item.height - diameter) / 2
+      : item.y;
+
+    let clipPath = "none";
+    let borderRadius = "0";
+
+    if (item.type === "circle" || item.type === "ellipse") {
+      borderRadius = "50%";
+    } else if (item.type === "rounded" ||
+               item.type === "rounded-rectangle") {
+      borderRadius = item.radius + "px";
+    } else if (item.type === "speech") {
+      clipPath = "polygon(12% 0%, 88% 0%, 100% 15%, 100% 65%, 88% 80%, 42% 80%, 22% 100%, 25% 80%, 12% 80%, 0% 65%, 0% 15%)";
+    } else if (item.type === "banner") {
+      clipPath = "polygon(15% 20%, 85% 20%, 100% 0%, 94% 50%, 100% 100%, 85% 80%, 15% 80%, 0% 100%, 6% 50%, 0% 0%)";
+    }
+
     Object.assign(box.style, {
-      left: item.x * scaleX + "px",
-      top: item.y * scaleY + "px",
-      width: item.width * scaleX + "px",
-      height: item.height * scaleY + "px",
+      left: shapeLeft * scaleX + "px",
+      top: shapeTop * scaleY + "px",
+      width: shapeWidth * scaleX + "px",
+      height: shapeHeight * scaleY + "px",
       backgroundColor: item.fill,
       borderColor: item.borderColour,
       borderWidth: item.borderWidth + "px",
-      borderStyle: item.borderStyle,
-      borderRadius: item.type === "circle" ? "50%" :
-        item.type === "rounded" ? item.radius + "px" :
-        item.type === "ellipse" ? "50%" : item.radius + "px"
+      borderStyle: item.borderWidth > 0 ? item.borderStyle : "none",
+      borderRadius: borderRadius,
+      clipPath: clipPath,
+      boxSizing: "border-box"
     });
 
     const editor = box.querySelector(".shape-editor");
-    if (editor) editor.style.color = item.textColour;
+
+    if (editor) {
+      editor.style.color = item.textColour;
+      editor.style.width = "100%";
+      editor.style.height = "100%";
+      editor.style.display = "flex";
+      editor.style.alignItems = "center";
+      editor.style.justifyContent = "center";
+      editor.style.textAlign = "center";
+      editor.style.boxSizing = "border-box";
+    }
   });
+
    // Position built-in creative decorations.
   creativeItems.forEach(item => {
     const box = document.getElementById(
@@ -1478,7 +1518,8 @@ function enableBoxDragging(box, item, prefix) {
   box.addEventListener("pointerdown", event => {
     // Ignore right-clicks.
     if (event.button !== 0) return;
-
+// Let resize handles handle their own pointer events.
+if (event.target.closest(".shape-resize-handle")) return;
     if (prefix === "text") {
       selectTextItem(item.id);
     } else {
@@ -1540,7 +1581,7 @@ function enableBoxDragging(box, item, prefix) {
     document.addEventListener("pointercancel", stopDrag);
   });
 }
-
+///////////////////////////////////////
 // Add a new text box.
 function addTextBox() {
   if (!imageLoaded) {
@@ -1580,8 +1621,72 @@ function addTextBox() {
   editor.spellcheck = false;
   editor.textContent = item.text;
 
-  box.appendChild(editor);
-  textLayer.appendChild(box);
+box.appendChild(editor);
+
+// Add resize handles to the shape.
+["nw", "ne", "sw", "se"].forEach(position => {
+  const handle = document.createElement("div");
+  handle.className = "shape-resize-handle " + position;
+  handle.dataset.position = position;
+  box.appendChild(handle);
+
+  handle.addEventListener("pointerdown", event => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    selectShapeItem(item.id);
+
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth = item.width;
+    const startHeight = item.height;
+    const startLeft = item.x;
+    const startTop = item.y;
+
+    const scaleX = canvas.getBoundingClientRect().width / canvas.width;
+    const scaleY = canvas.getBoundingClientRect().height / canvas.height;
+
+    function resizeMove(e) {
+      const dx = (e.clientX - startX) / scaleX;
+      const dy = (e.clientY - startY) / scaleY;
+
+      const minSize = 20;
+
+      if (position.includes("e")) {
+        item.width = Math.max(minSize, startWidth + dx);
+      }
+
+      if (position.includes("s")) {
+        item.height = Math.max(minSize, startHeight + dy);
+      }
+
+      if (position.includes("w")) {
+        const newWidth = Math.max(minSize, startWidth - dx);
+        item.width = newWidth;
+        item.x = startLeft + startWidth - newWidth;
+      }
+
+      if (position.includes("n")) {
+        const newHeight = Math.max(minSize, startHeight - dy);
+        item.height = newHeight;
+        item.y = startTop + startHeight - newHeight;
+      }
+
+      syncTextLayer();
+      drawTextOnCanvas();
+    }
+
+    function resizeEnd() {
+      window.removeEventListener("pointermove", resizeMove);
+      window.removeEventListener("pointerup", resizeEnd);
+    }
+
+    window.addEventListener("pointermove", resizeMove);
+    window.addEventListener("pointerup", resizeEnd);
+  });
+});
+
+textLayer.appendChild(box);
 
   editor.addEventListener("focus", () => selectTextItem(item.id));
 
@@ -1650,7 +1755,8 @@ function selectShapeItem(id) {
   $("shapeRadius").value = item.radius;
 }
 
-// Add a shape with editable text.
+
+// Add a shape with editable text and resize handles.
 function addShape() {
   if (!imageLoaded) {
     alert("Please upload a photo before adding a shape.");
@@ -1686,7 +1792,6 @@ function addShape() {
   editor.textContent = item.text;
 
   box.appendChild(editor);
-  textLayer.appendChild(box);
 
   editor.addEventListener("focus", () => selectShapeItem(item.id));
 
@@ -1694,12 +1799,83 @@ function addShape() {
     item.text = editor.innerText;
   });
 
+  // Create four resize handles.
+  ["nw", "ne", "sw", "se"].forEach(position => {
+    const handle = document.createElement("div");
+    handle.className = "shape-resize-handle " + position;
+    handle.dataset.position = position;
+
+    handle.addEventListener("pointerdown", event => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      selectShapeItem(item.id);
+      editor.blur();
+
+      const startX = event.clientX;
+      const startY = event.clientY;
+      const startWidth = item.width;
+      const startHeight = item.height;
+      const startLeft = item.x;
+      const startTop = item.y;
+
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = rect.width / canvas.width;
+      const scaleY = rect.height / canvas.height;
+
+      function resizeMove(e) {
+        e.preventDefault();
+
+        const dx = (e.clientX - startX) / scaleX;
+        const dy = (e.clientY - startY) / scaleY;
+        const minSize = 20;
+
+        if (position.includes("e")) {
+          item.width = Math.max(minSize, startWidth + dx);
+        }
+
+        if (position.includes("s")) {
+          item.height = Math.max(minSize, startHeight + dy);
+        }
+
+        if (position.includes("w")) {
+          const newWidth = Math.max(minSize, startWidth - dx);
+          item.width = newWidth;
+          item.x = startLeft + startWidth - newWidth;
+        }
+
+        if (position.includes("n")) {
+          const newHeight = Math.max(minSize, startHeight - dy);
+          item.height = newHeight;
+          item.y = startTop + startHeight - newHeight;
+        }
+
+       syncTextLayer();
+      }
+
+      function resizeEnd() {
+        document.removeEventListener("pointermove", resizeMove);
+        document.removeEventListener("pointerup", resizeEnd);
+        document.removeEventListener("pointercancel", resizeEnd);
+      }
+
+      document.addEventListener("pointermove", resizeMove);
+      document.addEventListener("pointerup", resizeEnd);
+      document.addEventListener("pointercancel", resizeEnd);
+    });
+
+    box.appendChild(handle);
+  });
+
+  textLayer.appendChild(box);
+
   enableBoxDragging(box, item, "shape");
 
   syncTextLayer();
   selectShapeItem(item.id);
   editor.focus();
 }
+
 
 // Update the selected shape.
 function updateSelectedShape() {
@@ -1938,71 +2114,105 @@ if (item.image && item.loadedImage && item.loadedImage.complete &&
     ctx.restore();
   });
 
+
   // Draw shapes with their text.
   shapeItems.filter(item =>
-  (type === "all" || type === "shape") &&
-  (itemId === null || item.id === itemId)
-).forEach(item => {
+    (type === "all" || type === "shape") &&
+    (itemId === null || item.id === itemId)
+  ).forEach(item => {
     ctx.save();
 
     const x = item.x;
     const y = item.y;
     const width = item.width;
     const height = item.height;
-    const radius = item.radius * scale;
+    const radius = Math.min(
+      item.radius * scale,
+      width / 2,
+      height / 2
+    );
 
-    ctx.beginPath();
 
-    if (item.type === "circle") {
-      ctx.ellipse(
-        x + width / 2, y + height / 2,
-        width / 2, height / 2, 0, 0, Math.PI * 2
-      );
-    } else if (item.type === "ellipse") {
-      ctx.ellipse(
-        x + width / 2, y + height / 2,
-        width / 2, height / 2, 0, 0, Math.PI * 2
-      );
-    } else if (item.type === "speech") {
-      roundedRect(x, y, width, height * 0.8, radius);
-    } else if (item.type === "banner") {
-      ctx.moveTo(x + width * 0.08, y);
-      ctx.lineTo(x + width * 0.92, y);
-      ctx.lineTo(x + width, y + height / 2);
-      ctx.lineTo(x + width * 0.92, y + height);
-      ctx.lineTo(x + width * 0.08, y + height);
-      ctx.lineTo(x, y + height / 2);
-      ctx.closePath();
-    } else {
-      roundedRect(
-        x, y, width, height,
-        item.type === "rectangle" ? 0 : radius
-      );
-    }
+ctx.beginPath();
 
-    ctx.fillStyle = item.fill;
-    ctx.fill();
+if (item.type === "circle") {
+  const radius = Math.min(width, height) / 2;
+  ctx.arc(
+    x + width / 2,
+    y + height / 2,
+    radius,
+    0,
+    Math.PI * 2
+  );
+  ctx.closePath();
 
-    if (item.borderWidth > 0) {
-      ctx.strokeStyle = item.borderColour;
-      ctx.lineWidth = item.borderWidth * scale;
-      ctx.setLineDash(
-        item.borderStyle === "dashed" ? [8 * scale, 5 * scale] :
-        item.borderStyle === "dotted" ? [2 * scale, 4 * scale] : []
-      );
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
+} else if (item.type === "ellipse") {
+  ctx.ellipse(
+    x + width / 2,
+    y + height / 2,
+    width / 2,
+    height / 2,
+    0,
+    0,
+    Math.PI * 2
+  );
+  ctx.closePath();
 
-    if (item.type === "speech") {
-      ctx.beginPath();
-      ctx.moveTo(x + width * 0.25, y + height * 0.8);
-      ctx.lineTo(x + width * 0.18, y + height);
-      ctx.lineTo(x + width * 0.43, y + height * 0.8);
-      ctx.fillStyle = item.fill;
-      ctx.fill();
-    }
+} else if (item.type === "rectangle") {
+  ctx.rect(x, y, width, height);
 
+} else if (item.type === "rounded") {
+  roundedRect(x, y, width, height, radius);
+
+} else if (item.type === "speech") {
+  // Speech bubble with an integrated pointed tail.
+  ctx.moveTo(x + radius, y);
+  ctx.lineTo(x + width - radius, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+  ctx.lineTo(x + width, y + height * 0.65);
+  ctx.quadraticCurveTo(
+    x + width, y + height * 0.65 + radius,
+    x + width - radius, y + height * 0.65 + radius
+  );
+  ctx.lineTo(x + width * 0.42, y + height * 0.65 + radius);
+  ctx.lineTo(x + width * 0.25, y + height);
+  ctx.lineTo(x + width * 0.28, y + height * 0.65 + radius);
+  ctx.lineTo(x + radius, y + height * 0.65 + radius);
+  ctx.quadraticCurveTo(
+    x, y + height * 0.65 + radius,
+    x, y + height * 0.65
+  );
+  ctx.lineTo(x, y + radius);
+  ctx.quadraticCurveTo(x, y, x + radius, y);
+  ctx.closePath();
+
+} else if (item.type === "banner") {
+  // Ribbon banner with pointed folded ends.
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + width, y);
+  ctx.lineTo(x + width * 0.88, y + height / 2);
+  ctx.lineTo(x + width, y + height);
+  ctx.lineTo(x, y + height);
+  ctx.lineTo(x + width * 0.12, y + height / 2);
+  ctx.closePath();
+}
+
+ctx.fillStyle = item.fill;
+ctx.fill();
+
+if (item.borderWidth > 0) {
+  ctx.strokeStyle = item.borderColour;
+  ctx.lineWidth = item.borderWidth;
+  ctx.setLineDash(
+    item.borderStyle === "dashed" ? [8, 5] :
+    item.borderStyle === "dotted" ? [2, 4] : []
+  );
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+
+    // Draw editable shape text.
     ctx.fillStyle = item.textColour;
     ctx.font = (24 * scale) + "px Arial";
     ctx.textAlign = "center";
@@ -2024,6 +2234,7 @@ if (item.image && item.loadedImage && item.loadedImage.complete &&
 
     ctx.restore();
   });
+
 }
 /////////////////////////////////////////////////////////////////
 // Draw all objects in their shared layer order.
@@ -7424,7 +7635,11 @@ function showTool(tool) {
 
   // Hide all editing panels
   document.querySelectorAll(
-    ".tool-tabs, .tool-content, .filter-section, .crop-panel, .retouch-section, .face-section, .background-section, .reshape-section, .healing-section, .text-section, .creative-section"
+    ".tool-tabs, .tool-content, .filter-section, " +
+    ".crop-panel, .resize-section, .retouch-section, " +
+    ".face-section, .background-section, .reshape-section, " +
+    ".healing-section, .text-section, .shape-section, " +
+    ".creative-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
@@ -7442,14 +7657,20 @@ function showTool(tool) {
   }
 
   if (tool === "crop") {
-  const cropPanel = document.querySelector(".crop-panel");
+    const cropPanel = document.querySelector(".crop-panel");
 
-  if (cropPanel) {
-    cropPanel.style.display = "block";
-    cropPanel.classList.add("active");
+    if (cropPanel) {
+      cropPanel.style.display = "block";
+      cropPanel.classList.add("active");
+    }
+  }
+
+  // FAIZA — SHAPE STUDIO
+  if (tool === "shapes") {
+    document.querySelector(".shape-section")?.classList.add("active");
   }
 }
-}
+
 
 // Main Tools Grid
 document.querySelectorAll(".tool-icon").forEach(button => {
@@ -7563,33 +7784,30 @@ if (reshapeTool) {
 // ======================================
 // ONE ACTIVE TOOL PANEL AT A TIME
 // ======================================
-
-
 function showEditorPanel(panelSelector) {
 
-  // Hide every editor panel.
+  // Hide the main editor workspaces.
   document.querySelectorAll(
+    ".ai-face-studio-section, " +
     ".crop-panel, " +
     ".resize-section, " +
-       ".tool-content, " +
+    ".tool-content, " +
     ".filter-section, " +
     ".background-section, " +
     ".healing-section, " +
     ".reshape-section, " +
     ".face-section, " +
-"#ai-face, " +
     ".retouch-section, " +
     "#light, #colour, #beauty, " +
     ".text-section, " +
-    ".creative-section"
+".shape-section, " +
+".creative-section"
   ).forEach(panel => {
     panel.classList.remove("active");
   });
 
-  // Close crop interaction.
   closeCropPanel();
 
-  // Open only the selected panel.
   const selectedPanel = document.querySelector(panelSelector);
 
   if (selectedPanel) {
@@ -7625,10 +7843,10 @@ document.querySelector('[data-tool="healing"]')
     showEditorPanel(".healing-section");
   });
 
-// Reshape
+// AI FACE STUDIO — OPEN THE THREE-TAB WORKSPACE
 document.querySelector('[data-tool="reshape"]')
   ?.addEventListener("click", () => {
-    showEditorPanel(".reshape-section");
+    showEditorPanel(".ai-face-studio-section");
   });
 // Text
 document.querySelector('[data-tool="text"]')
@@ -7846,4 +8064,91 @@ document.getElementById("resetStraighten").addEventListener("click", () => {
 
     render();
   }
+});
+/*
+// FAIZA — AI FACE STUDIO TAB SWITCHING
+const faceBeautyTabs = document.querySelectorAll(
+  "#ai_face_beauty .tab"
+);
+
+const faceBeautyPanelIds = [
+  "reshape",
+  "ai-face",
+  "ai_healing"
+];
+
+faceBeautyTabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    const selectedPanel = tab.dataset.tab;
+
+    faceBeautyTabs.forEach(button => {
+      button.classList.toggle("active", button === tab);
+    });
+
+    faceBeautyPanelIds.forEach(panelId => {
+      const panel = document.getElementById(panelId);
+
+      if (panel) {
+        panel.classList.toggle(
+          "face-tab-panel-active",
+          panelId === selectedPanel
+        );
+        panel.classList.toggle(
+          "hidden",
+          panelId !== selectedPanel
+        );
+      }
+    });
+  });
+});*/
+
+////////////////////////////////////////////////////////
+// FAIZA — AI FACE STUDIO TAB SWITCHING
+const faceBeautyTabs = document.querySelectorAll(
+  "#ai_face_beauty .tab"
+);
+
+const faceBeautyPanelIds = [
+  "reshape",
+  "ai-face",
+  "ai_healing"
+];
+
+faceBeautyTabs.forEach(tab => {
+  tab.addEventListener("click", () => {
+    const selectedPanel = tab.dataset.tab;
+
+    // Highlight the selected tab
+    faceBeautyTabs.forEach(button => {
+      button.classList.toggle("active", button === tab);
+    });
+
+    // Show only the selected panel
+    faceBeautyPanelIds.forEach(panelId => {
+      const panel = document.getElementById(panelId);
+
+      if (!panel) return;
+
+      const isSelected = panelId === selectedPanel;
+
+      panel.classList.toggle(
+        "face-tab-panel-active",
+        isSelected
+      );
+
+      panel.classList.toggle("hidden", !isSelected);
+
+      panel.style.setProperty(
+        "display",
+        isSelected ? "block" : "none",
+        "important"
+      );
+    });
+  });
+});
+///////////////////////////
+console.log("HEALING PANEL CHECK:", {
+  panel: document.getElementById("ai_healing"),
+  wrapper: document.querySelector(".ai-face-studio-section"),
+  tabs: document.querySelectorAll("#ai_face_beauty .tab").length
 });
