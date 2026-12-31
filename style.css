@@ -2604,3 +2604,151 @@ background: linear-gradient(110deg, #a65ca3, #71356f);
   width: 100%;
   margin-top: 10px;
 }
+.hidden {
+  display: none !important;
+}
+/* FAIZA — AI FACE STUDIO WORKSPACE */
+
+.ai-face-studio-section {
+  display: none;
+}
+
+.ai-face-studio-section.active {
+  display: block;
+}
+
+/* Show only the selected tab panel */
+.ai-face-studio-section .reshape-section,
+.ai-face-studio-section #ai-face,
+.ai-face-studio-section #ai_healing {
+  display: none !important;
+}
+
+.ai-face-studio-section .face-tab-panel-active {
+  display: block !important;
+}
+/* FAIZA — FINAL AI FACE STUDIO VISIBILITY FIX */
+
+/* Keep the three tabs visible */
+.ai-face-studio-section #ai_face_beauty {
+  display: flex !important;
+  visibility: visible !important;
+}
+
+/* Hide all three panels by default */
+.ai-face-studio-section #reshape,
+.ai-face-studio-section #ai-face,
+.ai-face-studio-section #ai_healing {
+  display: none !important;
+}
+
+/* Show the selected panel */
+.ai-face-studio-section #reshape.face-tab-panel-active {
+  display: flex !important;
+  flex-direction: column;
+}
+
+.ai-face-studio-section #ai-face.face-tab-panel-active {
+  display: flex !important;
+  flex-direction: column;
+}
+
+.ai-face-studio-section #ai_healing.face-tab-panel-active {
+  display: flex !important;
+  flex-direction: column;
+}
+/* FAIZA — HEALING PANEL VISIBILITY FIX */
+
+#ai_healing.face-tab-panel-active {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+/* Shape Studio stays hidden by default */
+.shape-section {
+  display: none;
+}
+
+/* Show Shape Studio only when selected */
+.shape-section.active {
+  display: block;
+}
+
+.shape-box {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.shape-resize-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: #ffffff;
+  border: 2px solid #793ceb;
+  border-radius: 50%;
+  z-index: 100;
+  touch-action: none;
+}
+
+.shape-resize-handle.nw {
+  top: -7px;
+  left: -7px;
+  cursor: nwse-resize;
+}
+
+.shape-resize-handle.ne {
+  top: -7px;
+  right: -7px;
+  cursor: nesw-resize;
+}
+
+.shape-resize-handle.sw {
+  bottom: -7px;
+  left: -7px;
+  cursor: nesw-resize;
+}
+
+.shape-resize-handle.se {
+  bottom: -7px;
+  right: -7px;
+  cursor: nwse-resize;
+}
+
+
+.shape-box {
+  position: absolute;
+  overflow: visible !important;
+}
+
+.shape-resize-handle {
+  display: block !important;
+  position: absolute !important;
+  width: 18px !important;
+  height: 18px !important;
+  background: #ffffff !important;
+  border: 3px solid #793ceb !important;
+  border-radius: 50% !important;
+  z-index: 9999 !important;
+  touch-action: none;
+  pointer-events: auto !important;
+}
+
+.shape-resize-handle.nw {
+  top: -9px;
+  left: -9px;
+}
+
+.shape-resize-handle.ne {
+  top: -9px;
+  right: -9px;
+}
+
+.shape-resize-handle.sw {
+  bottom: -9px;
+  left: -9px;
+}
+
+.shape-resize-handle.se {
+  bottom: -9px;
+  right: -9px;
+}
