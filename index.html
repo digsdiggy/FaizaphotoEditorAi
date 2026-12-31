@@ -109,14 +109,14 @@
       <small>Background</small>
     </button>
 
-    <button class="tool-icon" type="button" data-tool="healing">
-      <span>✚</span>
-      <small>Healing</small>
-    </button>
+    <button class="tool-icon" type="button" data-tool="shapes">
+  <span>◇</span>
+  <small>Shape Studio</small>
+</button>
 
     <button class="tool-icon" type="button" data-tool="reshape">
       <span>◎</span>
-      <small>Reshape</small>
+      <small>AI Face Studio</small>
     </button>
     <button class="tool-icon" type="button" data-tool="text">
   <span>T</span>
@@ -312,11 +312,12 @@ max="180"
     <input id="textRadius" type="range" min="0" max="50" value="0">
   </div>
 
-  <button id="deleteText" type="button">Delete Selected Text</button>
+ <button id="deleteText" type="button">Delete Selected Text</button>
 
-  <hr>
+</div>
 
-  <h3>Shapes Studio</h3>
+<div class="shape-section">
+  <h3>Shape Studio</h3>
   <p class="hint">Add shapes with editable text to your photographs.</p>
 
   <div class="slider-control">
@@ -370,7 +371,7 @@ max="180"
           <button class="tab" data-tab="colour">Colour</button>
           <button class="tab" data-tab="beauty">Beauty</button>
  
-  <button class="tab" data-tab="ai-face">AI Face Studio</button>
+ 
         </div>
 
         <div class="tool-content" id="light">
@@ -430,6 +431,508 @@ max="180"
           </div>
           <p class="hint">These are general image effects, not AI facial retouching.</p>
         </div>
+
+        
+<div class="filter-section">
+  <h3>FAIZA Signature Filters</h3>
+
+  <div class="filter-category-menu">
+    <button class="filter-category-btn active" data-category="natural">Natural</button>
+    <button class="filter-category-btn" data-category="warm">Warm</button>
+    <button class="filter-category-btn" data-category="cool">Cool</button>
+    <button class="filter-category-btn" data-category="soft">Soft</button>
+    <button class="filter-category-btn" data-category="vintage">Vintage</button>
+    <button class="filter-category-btn" data-category="mono">Mono</button>
+  </div>
+
+  <div class="filter-category" data-category="original">
+    <h4>Original</h4>
+    <div class="filter-grid">
+      <button class="filter active" data-filter="original" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Original</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="natural">
+    <h4>Natural</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="pure" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Pure</span></button>
+      <button class="filter" data-filter="essence" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Essence</span></button>
+      <button class="filter" data-filter="clarity" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Clarity</span></button>
+      <button class="filter" data-filter="bloom" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Bloom</span></button>
+      <button class="filter" data-filter="true" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>True</span></button>
+      <button class="filter" data-filter="radiance" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Radiance</span></button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="warm">
+    <h4>Warm</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="golden" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Golden</span></button>
+      <button class="filter" data-filter="honey" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Honey</span></button>
+      <button class="filter" data-filter="sunset" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sunset</span></button>
+      <button class="filter" data-filter="amber" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Amber</span></button>
+      <button class="filter" data-filter="sunkiss" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sunkiss</span></button>
+      <button class="filter" data-filter="sol" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sol</span></button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="cool">
+    <h4>Cool</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="arctic" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Arctic</span></button>
+      <button class="filter" data-filter="frost" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Frost</span></button>
+      <button class="filter" data-filter="ocean" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Ocean</span></button>
+      <button class="filter" data-filter="azure" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Azure</span></button>
+      <button class="filter" data-filter="slate" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Slate</span></button>
+      <button class="filter" data-filter="glacier" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Glacier</span></button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="soft">
+    <h4>Soft</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="velvet" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Velvet</span></button>
+      <button class="filter" data-filter="petal" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Petal</span></button>
+      <button class="filter" data-filter="blush" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Blush</span></button>
+      <button class="filter" data-filter="cloud" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Cloud</span></button>
+      <button class="filter" data-filter="serenity" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Serenity</span></button>
+      <button class="filter" data-filter="whisper" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Whisper</span></button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="vintage">
+    <h4>Vintage</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="nostalgia" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Nostalgia</span></button>
+      <button class="filter" data-filter="heritage" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Heritage</span></button>
+      <button class="filter" data-filter="retro" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Retro</span></button>
+      <button class="filter" data-filter="faded" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Faded</span></button>
+      <button class="filter" data-filter="analog" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Analog</span></button>
+      <button class="filter" data-filter="timeless" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Timeless</span></button>
+    </div>
+  </div>
+
+  <div class="filter-category" data-category="mono">
+    <h4>Mono</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="classic" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Classic</span></button>
+      <button class="filter" data-filter="noir" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Noir</span></button>
+      <button class="filter" data-filter="silver" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Silver</span></button>
+      <button class="filter" data-filter="eclipse" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Eclipse</span></button>
+      <button class="filter" data-filter="ink" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Ink</span></button>
+      <button class="filter" data-filter="editorial" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Editorial</span></button>
+    </div>
+  </div>
+  <div class="filter-category" data-category="cinematic">
+    <h4>Cinematic</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="movie" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Movie</span>
+      </button>
+      <button class="filter" data-filter="moody" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Moody</span>
+      </button>
+      <button class="filter" data-filter="drama" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Drama</span>
+      </button>
+      <button class="filter" data-filter="coolTone" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Cool Tone</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-category">
+    <h4>Portrait</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="softGlow" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Soft Glow</span>
+      </button>
+      <button class="filter" data-filter="natural" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Natural</span>
+      </button>
+      <button class="filter" data-filter="beauty" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Beauty</span>
+      </button>
+      <button class="filter" data-filter="warmSkin" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Warm Skin</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-category">
+    <h4>Black &amp; White</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="classic" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Classic</span>
+      </button>
+      <button class="filter" data-filter="highContrast" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>High Contrast</span>
+      </button>
+      <button class="filter" data-filter="dramaticBW" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Dramatic</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-category">
+    <h4>Colour</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="vivid" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Vivid</span>
+      </button>
+      <button class="filter" data-filter="fresh" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Fresh</span>
+      </button>
+      <button class="filter" data-filter="bright" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Bright</span>
+      </button>
+      <button class="filter" data-filter="rich" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Rich</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="filter-category">
+    <h4>Pastel</h4>
+    <div class="filter-grid">
+      <button class="filter" data-filter="dreamy" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Dreamy</span>
+      </button>
+      <button class="filter" data-filter="matte" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Matte</span>
+      </button>
+      <button class="filter" data-filter="softPink" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Soft Pink</span>
+      </button>
+      <button class="filter" data-filter="airy" type="button">
+        <canvas class="filter-thumb" width="100" height="65"></canvas>
+        <span>Airy</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="slider-control filter-strength-control">
+    <label>
+      Filter strength
+      <output id="filterStrengthOut">100%</output>
+    </label>
+    <input
+      id="filterStrength"
+      type="range"
+      min="0"
+      max="100"
+      value="100"
+    >
+  </div>
+
+  <button id="resetFilter" type="button">Reset Filter</button>
+</div>
+
+        <div class="retouch-section">
+          <h3>Spot retouch</h3>
+          <p>Click a small blemish to replace it with nearby image texture.</p>
+          <label class="toggle">
+            <input type="checkbox" id="healing">
+            <span>Enable healing brush</span>
+          </label>
+          <div class="slider-control">
+            <label>Brush size <output id="brushSizeOut">30</output></label>
+            <input id="brushSize" type="range" min="10" max="100" value="30">
+          </div>
+        </div>
+        
+<div class="face-section">
+  <div class="face-heading">
+    <h3>AI Face Detection</h3>
+    <span id="faceStatus">NOT ANALYSED</span>
+  </div>
+
+  <button id="analyzeFace" class="face-button">
+    ✧ Analyse My Face
+  </button>
+
+<div class="beauty-presets">
+  <h3>AI Beauty Studio</h3>
+  <p>Choose your preferred retouching style.</p>
+
+  <div class="beauty-style-buttons">
+    <button id="naturalBeauty" type="button" class="beauty-style active">
+      Natural Perfection
+    </button>
+
+    <button id="glamourBeauty" type="button" class="beauty-style">
+      Glamour
+    </button>
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Beauty intensity
+      <output id="beautyIntensityOut">50</output>
+    </label>
+
+    <input
+      id="beautyIntensity"
+      type="range"
+      min="0"
+      max="100"
+      value="50"
+    >
+  </div>
+
+  <button id="applyAutoBeauty" class="face-button" type="button">
+    ✧ Apply Auto Beauty
+  </button>
+
+  <button id="resetAutoBeauty" type="button">
+    Reset Beauty
+  </button>
+</div>
+
+  <p id="faceMessage" class="hint">
+    Detect facial landmarks to enable targeted beauty editing.
+  </p>
+
+  <div class="slider-control">
+    <label>Skin Retouch <output id="skinRetouchOut">0</output></label>
+    <input id="skinRetouch" type="range" min="0" max="100" value="0">
+  </div>
+
+    <div class="slider-control">
+    <label>Eye Brightness <output id="eyeBrightOut">0</output></label>
+    <input id="eyeBright" type="range" min="0" max="100" value="0">
+  </div>
+
+  <label class="toggle">
+    <input type="checkbox" id="showLandmarks">
+    <span>Show facial landmark mesh</span>
+  </label>
+ 
+
+ 
+</div>
+
+
+<div class="background-section">
+  <div class="face-heading">
+    <h3>AI Background Studio</h3>
+    <span id="bgStatus">NOT ANALYSED</span>
+  </div>
+
+  <button id="analyseBackground" class="face-button" type="button">
+    ✧ Detect Subject
+  </button>
+
+  <p id="bgMessage" class="hint">
+    Separate the person from the background to edit it independently.
+  </p>
+
+  <div class="bg-buttons">
+    <button id="bgOriginal" type="button">Original</button>
+    <button id="bgTransparent" type="button">Remove Background</button>
+    <button id="bgReplace" type="button">Solid Colour</button>
+    <button id="bgImageButton" type="button">Upload Background</button>
+    <button id="bgBlurMode" type="button">Blur Background</button>
+  </div>
+
+  <input
+    type="file"
+    id="bgImageUpload"
+    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+    hidden
+  >
+
+  <div class="slider-control">
+    <label>
+      Background blur
+      <output id="bgBlurOut">0</output>
+    </label>
+    <input
+      id="bgBlur"
+      type="range"
+      min="0"
+      max="30"
+      value="0"
+    >
+  </div>
+
+<div class="control-group">
+  <label for="subjectSize">Subject Size</label>
+  <input
+    type="range"
+    id="subjectSize"
+    min="50"
+    max="200"
+    value="100"
+    step="1"
+  />
+  <span id="subjectSizeOut">100%</span>
+</div>
+
+  <div class="slider-control">
+    <label>Background colour</label>
+    <input
+      id="bgColour"
+      type="color"
+      value="#d8c5b2"
+    >
+  </div>
+
+  <div class="slider-control">
+    <label>Background image fit</label>
+    <select id="bgImageFit">
+      <option value="cover">Fill workspace</option>
+      <option value="contain">Fit entire image</option>
+    </select>
+  </div>
+
+  <p class="hint">
+    Detect your subject first. Then choose transparent,
+    a solid colour, a replacement image or background blur.
+  </p>
+</div>
+<div class="ai-face-studio-section">
+    <!-- STAGE 4: AI PORTRAIT RESHAPING -->
+<div class="tool-tabs" id="ai_face_beauty">
+  <button class="tab active" data-tab="reshape">
+    Face Reshaping
+  </button>
+
+  <button class="tab" data-tab="ai-face">
+    AI Makeup Studio
+  </button>
+
+  <button class="tab" data-tab="ai_healing">
+    Healing
+  </button>
+</div>
+<div class="reshape-section face-tab-panel-active" id="reshape">
+
+  <div class="face-heading">
+    <h3>AI Portrait Reshaping</h3>
+    <span id="reshapeStatus">LOCKED</span>
+  </div>
+
+  <p class="hint">
+    Analyse your face first to enable portrait adjustments.
+  </p>
+
+  <button id="analyzeReshapeFace" class="face-button" type="button">
+    ✧ Analyse My Face
+  </button>
+
+  <button id="enableReshape" class="face-button" type="button" disabled>
+    ✧ Enable Reshaping
+  </button>
+
+  <div class="slider-control">
+    <label>
+      Eye enlargement
+      <output id="eyeSizeOut">0</output>
+    </label>
+    <input id="eyeSize" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Face slimming
+      <output id="faceSlimOut">0</output>
+    </label>
+    <input id="faceSlim" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Jawline refinement
+      <output id="jawOut">0</output>
+    </label>
+    <input id="jaw" type="range" min="0" max="30" value="0">
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Nose refinement
+      <output id="noseOut">0</output>
+    </label>
+    <input id="nose" type="range" min="0" max="30" value="0">
+  </div>
+
+  <hr>
+
+  <h4>Lips Enhancement</h4>
+
+  <div class="slider-control">
+    <label>
+      Lip fullness
+      <output id="lipFullnessOut">0</output>
+    </label>
+    <input
+      id="lipFullness"
+      type="range"
+      min="-100"
+      max="100"
+      value="0"
+    >
+  </div>
+
+  <div class="slider-control">
+    <label>
+      Lip shape
+      <output id="lipShapeOut">0</output>
+    </label>
+    <input
+      id="lipShape"
+      type="range"
+      min="-20"
+      max="20"
+      value="0"
+    >
+  </div>
+   <hr>
+
+  <h4>Teeth Whitening</h4>
+
+  <div class="slider-control">
+    <label>
+      Whitening intensity
+      <output id="teethOut">0</output>
+    </label>
+    <input
+      id="teeth"
+      type="range"
+      min="0"
+      max="100"
+      value="0"
+    >
+  </div>
+
+  <button id="resetReshape" type="button">
+    Reset reshaping
+  </button>
+ 
+</div>
+ 
 <div class="tool-content hidden" id="ai-face">
 
   <div class="face-section">
@@ -903,502 +1406,11 @@ max="180"
     </p>
   </div>
 
-
-  </div>
-
+ </div>
 </div>
-        
-<div class="filter-section">
-  <h3>FAIZA Signature Filters</h3>
-
-  <div class="filter-category-menu">
-    <button class="filter-category-btn active" data-category="natural">Natural</button>
-    <button class="filter-category-btn" data-category="warm">Warm</button>
-    <button class="filter-category-btn" data-category="cool">Cool</button>
-    <button class="filter-category-btn" data-category="soft">Soft</button>
-    <button class="filter-category-btn" data-category="vintage">Vintage</button>
-    <button class="filter-category-btn" data-category="mono">Mono</button>
-  </div>
-
-  <div class="filter-category" data-category="original">
-    <h4>Original</h4>
-    <div class="filter-grid">
-      <button class="filter active" data-filter="original" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Original</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="natural">
-    <h4>Natural</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="pure" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Pure</span></button>
-      <button class="filter" data-filter="essence" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Essence</span></button>
-      <button class="filter" data-filter="clarity" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Clarity</span></button>
-      <button class="filter" data-filter="bloom" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Bloom</span></button>
-      <button class="filter" data-filter="true" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>True</span></button>
-      <button class="filter" data-filter="radiance" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Radiance</span></button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="warm">
-    <h4>Warm</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="golden" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Golden</span></button>
-      <button class="filter" data-filter="honey" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Honey</span></button>
-      <button class="filter" data-filter="sunset" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sunset</span></button>
-      <button class="filter" data-filter="amber" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Amber</span></button>
-      <button class="filter" data-filter="sunkiss" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sunkiss</span></button>
-      <button class="filter" data-filter="sol" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Sol</span></button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="cool">
-    <h4>Cool</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="arctic" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Arctic</span></button>
-      <button class="filter" data-filter="frost" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Frost</span></button>
-      <button class="filter" data-filter="ocean" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Ocean</span></button>
-      <button class="filter" data-filter="azure" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Azure</span></button>
-      <button class="filter" data-filter="slate" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Slate</span></button>
-      <button class="filter" data-filter="glacier" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Glacier</span></button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="soft">
-    <h4>Soft</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="velvet" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Velvet</span></button>
-      <button class="filter" data-filter="petal" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Petal</span></button>
-      <button class="filter" data-filter="blush" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Blush</span></button>
-      <button class="filter" data-filter="cloud" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Cloud</span></button>
-      <button class="filter" data-filter="serenity" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Serenity</span></button>
-      <button class="filter" data-filter="whisper" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Whisper</span></button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="vintage">
-    <h4>Vintage</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="nostalgia" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Nostalgia</span></button>
-      <button class="filter" data-filter="heritage" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Heritage</span></button>
-      <button class="filter" data-filter="retro" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Retro</span></button>
-      <button class="filter" data-filter="faded" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Faded</span></button>
-      <button class="filter" data-filter="analog" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Analog</span></button>
-      <button class="filter" data-filter="timeless" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Timeless</span></button>
-    </div>
-  </div>
-
-  <div class="filter-category" data-category="mono">
-    <h4>Mono</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="classic" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Classic</span></button>
-      <button class="filter" data-filter="noir" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Noir</span></button>
-      <button class="filter" data-filter="silver" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Silver</span></button>
-      <button class="filter" data-filter="eclipse" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Eclipse</span></button>
-      <button class="filter" data-filter="ink" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Ink</span></button>
-      <button class="filter" data-filter="editorial" type="button"><canvas class="filter-thumb" width="100" height="65"></canvas><span>Editorial</span></button>
-    </div>
-  </div>
-  <div class="filter-category" data-category="cinematic">
-    <h4>Cinematic</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="movie" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Movie</span>
-      </button>
-      <button class="filter" data-filter="moody" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Moody</span>
-      </button>
-      <button class="filter" data-filter="drama" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Drama</span>
-      </button>
-      <button class="filter" data-filter="coolTone" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Cool Tone</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="filter-category">
-    <h4>Portrait</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="softGlow" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Soft Glow</span>
-      </button>
-      <button class="filter" data-filter="natural" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Natural</span>
-      </button>
-      <button class="filter" data-filter="beauty" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Beauty</span>
-      </button>
-      <button class="filter" data-filter="warmSkin" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Warm Skin</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="filter-category">
-    <h4>Black &amp; White</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="classic" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Classic</span>
-      </button>
-      <button class="filter" data-filter="highContrast" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>High Contrast</span>
-      </button>
-      <button class="filter" data-filter="dramaticBW" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Dramatic</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="filter-category">
-    <h4>Colour</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="vivid" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Vivid</span>
-      </button>
-      <button class="filter" data-filter="fresh" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Fresh</span>
-      </button>
-      <button class="filter" data-filter="bright" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Bright</span>
-      </button>
-      <button class="filter" data-filter="rich" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Rich</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="filter-category">
-    <h4>Pastel</h4>
-    <div class="filter-grid">
-      <button class="filter" data-filter="dreamy" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Dreamy</span>
-      </button>
-      <button class="filter" data-filter="matte" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Matte</span>
-      </button>
-      <button class="filter" data-filter="softPink" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Soft Pink</span>
-      </button>
-      <button class="filter" data-filter="airy" type="button">
-        <canvas class="filter-thumb" width="100" height="65"></canvas>
-        <span>Airy</span>
-      </button>
-    </div>
-  </div>
-
-  <div class="slider-control filter-strength-control">
-    <label>
-      Filter strength
-      <output id="filterStrengthOut">100%</output>
-    </label>
-    <input
-      id="filterStrength"
-      type="range"
-      min="0"
-      max="100"
-      value="100"
-    >
-  </div>
-
-  <button id="resetFilter" type="button">Reset Filter</button>
-</div>
-
-        <div class="retouch-section">
-          <h3>Spot retouch</h3>
-          <p>Click a small blemish to replace it with nearby image texture.</p>
-          <label class="toggle">
-            <input type="checkbox" id="healing">
-            <span>Enable healing brush</span>
-          </label>
-          <div class="slider-control">
-            <label>Brush size <output id="brushSizeOut">30</output></label>
-            <input id="brushSize" type="range" min="10" max="100" value="30">
-          </div>
-        </div>
-        
-<div class="face-section">
-  <div class="face-heading">
-    <h3>AI Face Detection</h3>
-    <span id="faceStatus">NOT ANALYSED</span>
-  </div>
-
-  <button id="analyzeFace" class="face-button">
-    ✧ Analyse My Face
-  </button>
-
-<div class="beauty-presets">
-  <h3>AI Beauty Studio</h3>
-  <p>Choose your preferred retouching style.</p>
-
-  <div class="beauty-style-buttons">
-    <button id="naturalBeauty" type="button" class="beauty-style active">
-      Natural Perfection
-    </button>
-
-    <button id="glamourBeauty" type="button" class="beauty-style">
-      Glamour
-    </button>
-  </div>
-
-  <div class="slider-control">
-    <label>
-      Beauty intensity
-      <output id="beautyIntensityOut">50</output>
-    </label>
-
-    <input
-      id="beautyIntensity"
-      type="range"
-      min="0"
-      max="100"
-      value="50"
-    >
-  </div>
-
-  <button id="applyAutoBeauty" class="face-button" type="button">
-    ✧ Apply Auto Beauty
-  </button>
-
-  <button id="resetAutoBeauty" type="button">
-    Reset Beauty
-  </button>
-</div>
-
-  <p id="faceMessage" class="hint">
-    Detect facial landmarks to enable targeted beauty editing.
-  </p>
-
-  <div class="slider-control">
-    <label>Skin Retouch <output id="skinRetouchOut">0</output></label>
-    <input id="skinRetouch" type="range" min="0" max="100" value="0">
-  </div>
-
-    <div class="slider-control">
-    <label>Eye Brightness <output id="eyeBrightOut">0</output></label>
-    <input id="eyeBright" type="range" min="0" max="100" value="0">
-  </div>
-
-  <label class="toggle">
-    <input type="checkbox" id="showLandmarks">
-    <span>Show facial landmark mesh</span>
-  </label>
- 
-
- 
-</div>
-
-
-<div class="background-section">
-  <div class="face-heading">
-    <h3>AI Background Studio</h3>
-    <span id="bgStatus">NOT ANALYSED</span>
-  </div>
-
-  <button id="analyseBackground" class="face-button" type="button">
-    ✧ Detect Subject
-  </button>
-
-  <p id="bgMessage" class="hint">
-    Separate the person from the background to edit it independently.
-  </p>
-
-  <div class="bg-buttons">
-    <button id="bgOriginal" type="button">Original</button>
-    <button id="bgTransparent" type="button">Remove Background</button>
-    <button id="bgReplace" type="button">Solid Colour</button>
-    <button id="bgImageButton" type="button">Upload Background</button>
-    <button id="bgBlurMode" type="button">Blur Background</button>
-  </div>
-
-  <input
-    type="file"
-    id="bgImageUpload"
-    accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-    hidden
-  >
-
-  <div class="slider-control">
-    <label>
-      Background blur
-      <output id="bgBlurOut">0</output>
-    </label>
-    <input
-      id="bgBlur"
-      type="range"
-      min="0"
-      max="30"
-      value="0"
-    >
-  </div>
-
-<div class="control-group">
-  <label for="subjectSize">Subject Size</label>
-  <input
-    type="range"
-    id="subjectSize"
-    min="50"
-    max="200"
-    value="100"
-    step="1"
-  />
-  <span id="subjectSizeOut">100%</span>
-</div>
-
-  <div class="slider-control">
-    <label>Background colour</label>
-    <input
-      id="bgColour"
-      type="color"
-      value="#d8c5b2"
-    >
-  </div>
-
-  <div class="slider-control">
-    <label>Background image fit</label>
-    <select id="bgImageFit">
-      <option value="cover">Fill workspace</option>
-      <option value="contain">Fit entire image</option>
-    </select>
-  </div>
-
-  <p class="hint">
-    Detect your subject first. Then choose transparent,
-    a solid colour, a replacement image or background blur.
-  </p>
-</div>
-
-    <!-- STAGE 4: AI PORTRAIT RESHAPING -->
-
-<div class="reshape-section">
-
-  <div class="face-heading">
-    <h3>AI Portrait Reshaping</h3>
-    <span id="reshapeStatus">LOCKED</span>
-  </div>
-
-  <p class="hint">
-    Analyse your face first to enable portrait adjustments.
-  </p>
-
-  <button id="analyzeReshapeFace" class="face-button" type="button">
-    ✧ Analyse My Face
-  </button>
-
-  <button id="enableReshape" class="face-button" type="button" disabled>
-    ✧ Enable Reshaping
-  </button>
-
-  <div class="slider-control">
-    <label>
-      Eye enlargement
-      <output id="eyeSizeOut">0</output>
-    </label>
-    <input id="eyeSize" type="range" min="0" max="30" value="0">
-  </div>
-
-  <div class="slider-control">
-    <label>
-      Face slimming
-      <output id="faceSlimOut">0</output>
-    </label>
-    <input id="faceSlim" type="range" min="0" max="30" value="0">
-  </div>
-
-  <div class="slider-control">
-    <label>
-      Jawline refinement
-      <output id="jawOut">0</output>
-    </label>
-    <input id="jaw" type="range" min="0" max="30" value="0">
-  </div>
-
-  <div class="slider-control">
-    <label>
-      Nose refinement
-      <output id="noseOut">0</output>
-    </label>
-    <input id="nose" type="range" min="0" max="30" value="0">
-  </div>
-
-  <hr>
-
-  <h4>Lips Enhancement</h4>
-
-  <div class="slider-control">
-    <label>
-      Lip fullness
-      <output id="lipFullnessOut">0</output>
-    </label>
-    <input
-      id="lipFullness"
-      type="range"
-      min="-100"
-      max="100"
-      value="0"
-    >
-  </div>
-
-  <div class="slider-control">
-    <label>
-      Lip shape
-      <output id="lipShapeOut">0</output>
-    </label>
-    <input
-      id="lipShape"
-      type="range"
-      min="-20"
-      max="20"
-      value="0"
-    >
-  </div>
-   <hr>
-
-  <h4>Teeth Whitening</h4>
-
-  <div class="slider-control">
-    <label>
-      Whitening intensity
-      <output id="teethOut">0</output>
-    </label>
-    <input
-      id="teeth"
-      type="range"
-      min="0"
-      max="100"
-      value="0"
-    >
-  </div>
-
-  <button id="resetReshape" type="button">
-    Reset reshaping
-  </button>
-
-</div>
-
         <!-- STAGE 5: AI HEALING STUDIO -->
-<div class="healing-section">
 
+<div class="healing-section hidden" id="ai_healing">
   <div class="face-heading">
     <h3>AI Healing Studio</h3>
     <span id="healingStatus">READY</span>
@@ -1440,7 +1452,7 @@ max="180"
   </button>
 
 </div>
-        
+  </div>      
         <button class="reset-all" id="resetAdjustments">Reset all adjustments</button>
       </aside>
     </section>
