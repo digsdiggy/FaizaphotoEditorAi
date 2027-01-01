@@ -140,7 +140,8 @@ function undo() {
     image: cloneCanvas(source),
     settings: { ...settings },
     manualSettings: { ...manualSettings },
-    filter: activeFilter
+    filter: activeFilter,
+filterStrength: filterStrength
   });
 
   restoreState(history.pop());
@@ -155,7 +156,8 @@ function redo() {
     image: cloneCanvas(source),
     settings: { ...settings },
     manualSettings: { ...manualSettings },
-    filter: activeFilter
+   filter: activeFilter,
+filterStrength: filterStrength
   });
 
   restoreState(future.pop());
@@ -2772,19 +2774,56 @@ document.querySelector(".creative-section")?.addEventListener("click", function(
 window.addEventListener("resize", syncTextLayer);
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ROTATE
 
+
+// ROTATE 90° CLOCKWISE
+/*
 $("rotate").onclick = () => {
   if (!imageLoaded) return;
 
   snapshot();
-
+const maskTemp = subjectMaskCanvas
+  ? cloneCanvas(subjectMaskCanvas)
+  : null;
   const temp = cloneCanvas(source);
 
+  // Change the working canvas dimensions.
   source.width = temp.height;
   source.height = temp.width;
+  photoLayer.x = 0;
+photoLayer.y = 0;
+photoLayer.width = source.width;
+photoLayer.height = source.height;
+if (maskTemp) {
+  subjectMaskCanvas.width = maskTemp.height;
+  subjectMaskCanvas.height = maskTemp.width;
 
+  const maskCtx = subjectMaskCanvas.getContext("2d");
+
+  maskCtx.clearRect(
+    0, 0,
+    subjectMaskCanvas.width,
+    subjectMaskCanvas.height
+  );
+
+  maskCtx.save();
+  maskCtx.translate(
+    subjectMaskCanvas.width / 2,
+    subjectMaskCanvas.height / 2
+  );
+  maskCtx.rotate(Math.PI / 2);
+
+  maskCtx.drawImage(
+    maskTemp,
+    -maskTemp.width / 2,
+    -maskTemp.height / 2
+  );
+
+  maskCtx.restore();
+}
+  // Draw the rotated photograph.
   sourceCtx.save();
+
   sourceCtx.translate(source.width / 2, source.height / 2);
   sourceCtx.rotate(Math.PI / 2);
 
@@ -2794,17 +2833,17 @@ $("rotate").onclick = () => {
     -temp.height / 2
   );
 
-  
-   sourceCtx.restore();
-
+  sourceCtx.restore();
+photoLayer.x = 0;
+photoLayer.y = 0;
+photoLayer.width = source.width;
+photoLayer.height = source.height;
+  // Clear outdated editing bases.
   healingStrokeBase = null;
   reshapeBaseCanvas = null;
 
   render();
-
-  //refreshAfterTransform();
 };
-
 // FLIP
 
 $("flip").onclick = () => {
@@ -2813,14 +2852,34 @@ $("flip").onclick = () => {
   snapshot();
 
   const temp = cloneCanvas(source);
-
+const maskTemp = subjectMaskCanvas
+  ? cloneCanvas(subjectMaskCanvas)
+  : null;
   sourceCtx.clearRect(0, 0, source.width, source.height);
+  if (maskTemp) {
+  const maskCtx = subjectMaskCanvas.getContext("2d");
+
+  maskCtx.clearRect(
+    0, 0,
+    subjectMaskCanvas.width,
+    subjectMaskCanvas.height
+  );
+
+  maskCtx.save();
+  maskCtx.translate(subjectMaskCanvas.width, 0);
+  maskCtx.scale(-1, 1);
+  maskCtx.drawImage(maskTemp, 0, 0);
+  maskCtx.restore();
+}
   sourceCtx.save();
   sourceCtx.translate(source.width, 0);
   sourceCtx.scale(-1, 1);
   sourceCtx.drawImage(temp, 0, 0);
   sourceCtx.restore();
-
+photoLayer.x = 0;
+photoLayer.y = 0;
+photoLayer.width = source.width;
+photoLayer.height = source.height;
 
   healingStrokeBase = null;
   reshapeBaseCanvas = null;
@@ -2836,9 +2895,25 @@ $("flipVertical").onclick = () => {
   snapshot();
 
   const temp = cloneCanvas(source);
-
+const maskTemp = subjectMaskCanvas
+  ? cloneCanvas(subjectMaskCanvas)
+  : null;
   sourceCtx.clearRect(0, 0, source.width, source.height);
+if (maskTemp) {
+  const maskCtx = subjectMaskCanvas.getContext("2d");
 
+  maskCtx.clearRect(
+    0, 0,
+    subjectMaskCanvas.width,
+    subjectMaskCanvas.height
+  );
+
+  maskCtx.save();
+  maskCtx.translate(0, subjectMaskCanvas.height);
+  maskCtx.scale(1, -1);
+  maskCtx.drawImage(maskTemp, 0, 0);
+  maskCtx.restore();
+}
   sourceCtx.save();
   sourceCtx.translate(0, source.height);
   sourceCtx.scale(1, -1);
@@ -2851,7 +2926,7 @@ $("flipVertical").onclick = () => {
 
   render();
   //refreshAfterTransform();
-};
+};*/
 
 // CROP TO SELECTED RATIO
 // This applies a centred crop; interactive crop selection
@@ -3633,77 +3708,80 @@ if (message) {
   // FAIZA — NATURAL AND GLAMOUR PRESETS
   // =====================================
 
-  function setMakeupPreset(preset) {
-    const values = preset === "glamour"
-      ? {
-          makeupIntensity: 100,
+function setMakeupPreset(preset) {
+  const values = preset === "glamour"
+    ? {
+        makeupIntensity: 100,
         foundationCoverage: 100,
-foundationBlend: 70,
-        
-          lipstickIntensity: 85,
-          eyeshadowIntensity: 80,
-          eyelinerIntensity: 85,
-          eyelashIntensity: 90,
-          eyebrowIntensity: 70,
-          blushIntensity: 20,
-          lipstickColour: "#b51f50",
-          eyeshadowColour: "#75416f",
-          blushColour: "#e45b78"
-        }
-      : {
-          makeupIntensity: 65,
-          lipstickIntensity: 35,
-          eyeshadowIntensity: 25,
-          eyelinerIntensity: 20,
-          eyelashIntensity: 30,
-          eyebrowIntensity: 25,
-          blushIntensity: 25,
-          lipstickColour: "#d98288",
-          eyeshadowColour: "#bd9a91",
-          blushColour: "#e9a0a0"
-        };
+        foundationBlend: 70,
+        lipstickIntensity: 85,
+        eyeshadowIntensity: 80,
+        eyelinerIntensity: 85,
+        eyelashIntensity: 90,
+        eyebrowIntensity: 70,
+        blushIntensity: 20,
+        lipstickColour: "#b51f50",
+        eyeshadowColour: "#75416f",
+        blushColour: "#e45b78"
+      }
+    : {
+        makeupIntensity: 65,
+        lipstickIntensity: 35,
+        eyeshadowIntensity: 25,
+        eyelinerIntensity: 20,
+        eyelashIntensity: 30,
+        eyebrowIntensity: 25,
+        blushIntensity: 25,
+        lipstickColour: "#d98288",
+        eyeshadowColour: "#bd9a91",
+        blushColour: "#e9a0a0"
+      };
 
-    Object.entries(values).forEach(([id, value]) => {
-      const control = makeupControls[id];
+  // Update controls without dispatching extra input events.
+  Object.entries(values).forEach(([id, value]) => {
+    const control = makeupControls[id];
+    if (!control) return;
 
-      if (!control) return;
+    control.value = value;
 
-      control.value = value;
-      control.dispatchEvent(new Event("input", {
-        bubbles: true
-      }));
-    });
-// FAIZA — CONNECT SKIN RETOUCH TO MAKEUP PRESETS
+    const output = makeupOutputs[id];
+    if (output) {
+      output.textContent = value;
+    }
+  });
 
-const skinRetouchLevel =
-  preset === "glamour" ? 85 : 25;
+  // Update skin retouch.
+  const skinRetouchLevel =
+    preset === "glamour" ? 85 : 25;
 
-const skinRetouchControl = $("skinRetouch");
-const skinRetouchOutput = $("skinRetouchOut");
+  const skinRetouchControl = $("skinRetouch");
+  const skinRetouchOutput = $("skinRetouchOut");
 
-if (skinRetouchControl) {
-  skinRetouchControl.value = skinRetouchLevel;
-}
-
-if (skinRetouchOutput) {
-  skinRetouchOutput.textContent = skinRetouchLevel;
-}
-
-// Update the actual face-processing setting.
-faceSettings.skin = skinRetouchLevel;
-   makeupSettings.intensity = values.makeupIntensity;
-
-const message = $("makeupMessage");
-
-if (message) {
-  message.textContent =
-    preset === "glamour"
-      ? "Glamour makeup selected."
-      : "Natural makeup selected.";
-}
-
-if (faceDetected) render();
+  if (skinRetouchControl) {
+    skinRetouchControl.value = skinRetouchLevel;
   }
+
+  if (skinRetouchOutput) {
+    skinRetouchOutput.textContent = skinRetouchLevel;
+  }
+
+  faceSettings.skin = skinRetouchLevel;
+  makeupSettings.intensity = values.makeupIntensity;
+
+  const message = $("makeupMessage");
+
+  if (message) {
+    message.textContent =
+      preset === "glamour"
+        ? "Glamour makeup selected."
+        : "Natural makeup selected.";
+  }
+
+  // Render only once.
+  if (faceDetected) {
+    render();
+  }
+}
 
   $("makeupNatural").addEventListener("click", () => {
     setMakeupPreset("natural");
@@ -3724,6 +3802,22 @@ $("matchLipLiner").addEventListener("click", () => {
     new Event("input", { bubbles: true })
   );
 });
+// FAIZA — LIVE EYE MAKEUP UPDATES
+
+const eyeLookSelect = $("eyeLook");
+const eyeLookIntensity = $("eyeLookIntensity");
+
+function updateEyeMakeupLive() {
+  if (!imageLoaded || !eyeLookSelect || !eyeLookIntensity) return;
+
+  makeupSettings.eyeLook = eyeLookSelect.value;
+  makeupSettings.eyeLookIntensity = Number(eyeLookIntensity.value);
+
+  render();
+}
+
+eyeLookSelect?.addEventListener("change", updateEyeMakeupLive);
+eyeLookIntensity?.addEventListener("input", updateEyeMakeupLive);
 ////////////////////////////////////////////////////////////////
 
 
@@ -3965,7 +4059,9 @@ try {
 }
 ///////////////////////////////////////////
 $("analyzeFace").addEventListener("click", analyseFace);
+
 $("analyzeReshapeFace").addEventListener("click", analyseFace);
+
 document
   .getElementById("previewSkinMask")
   .addEventListener("click", previewFaceSkinMask);
@@ -4555,161 +4651,354 @@ if (shadowAmount > 0) {
   });
 }
       
+
 // =============================================
-// FAIZA — PROFESSIONAL EYE MAKEUP LOOKS
+// FAIZA — ANATOMICAL EYE MAKEUP ENGINE
 // =============================================
 
 const eyeLook = makeupSettings.eyeLook || "natural";
-
-const eyeLookAmount =
-  makeupSettings.eyeLookIntensity / 100;
+const eyeLookAmount = Math.max(
+  0,
+  Math.min(1, (makeupSettings.eyeLookIntensity || 0) / 100)
+);
 
 if (eyeLookAmount > 0) {
 
-  const eyeContours = [
-    [263, 466, 388, 387, 386, 385, 384, 398, 362],
-    [33, 246, 161, 160, 159, 158, 157, 173, 133]
+  const eyeDefinitions = [
+    {
+      upper: [263, 466, 388, 387, 386, 385, 384, 398, 362],
+      brow: [336, 296, 334, 293, 300]
+    },
+    {
+      upper: [33, 246, 161, 160, 159, 158, 157, 173, 133],
+      brow: [70, 63, 105, 66, 107]
+    }
   ];
 
-  eyeContours.forEach(indices => {
+  // Draw a smooth curve through facial landmarks.
+  const drawSmoothCurve = (points, move = true) => {
+    if (points.length < 2) return;
 
-    const points = indices
-      .map(index => makeupPoint(index))
+    if (move) {
+      ctx.moveTo(points[0].x, points[0].y);
+    }
+
+    for (let i = 1; i < points.length - 1; i++) {
+      const midX = (points[i].x + points[i + 1].x) / 2;
+      const midY = (points[i].y + points[i + 1].y) / 2;
+
+      ctx.quadraticCurveTo(
+        points[i].x,
+        points[i].y,
+        midX,
+        midY
+      );
+    }
+
+    const last = points[points.length - 1];
+    ctx.lineTo(last.x, last.y);
+  };
+
+  eyeDefinitions.forEach(eye => {
+
+    const upper = eye.upper
+      .map(makeupPoint)
       .filter(Boolean);
 
-    if (points.length < 5) return;
+    const brow = eye.brow
+      .map(makeupPoint)
+      .filter(Boolean);
 
-    const outer = points[0];
-    const inner = points[points.length - 1];
+    if (upper.length < 7 || brow.length < 3) return;
 
-    const centreX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
-    const centreY = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+    const outer = upper[0];
+    const inner = upper[upper.length - 1];
 
-    const eyeWidth = Math.abs(inner.x - outer.x);
-    const radius = Math.max(eyeWidth * 0.55, 8);
+    const eyeCentre = {
+      x: upper.reduce((s, p) => s + p.x, 0) / upper.length,
+      y: upper.reduce((s, p) => s + p.y, 0) / upper.length
+    };
+
+    const browCentre = {
+      x: brow.reduce((s, p) => s + p.x, 0) / brow.length,
+      y: brow.reduce((s, p) => s + p.y, 0) / brow.length
+    };
+
+    const eyeWidth = Math.hypot(
+      inner.x - outer.x,
+      inner.y - outer.y
+    );
+
+    if (eyeWidth < 2) return;
+
+    // Find the direction from eyelid towards eyebrow.
+    const normalX = browCentre.x - eyeCentre.x;
+    const normalY = browCentre.y - eyeCentre.y;
+    const normalLength = Math.hypot(normalX, normalY) || 1;
+
+    const nx = normalX / normalLength;
+    const ny = normalY / normalLength;
+
+    // Estimate the eyelid crease region from eye proportions.
+    const creaseDistance = eyeWidth * 0.16;
+
+    const crease = upper.map(p => ({
+      x: p.x + nx * creaseDistance,
+      y: p.y + ny * creaseDistance
+    }));
+
+    // Construct the actual upper eyelid makeup region.
+    const lidPath = new Path2D();
+
+    lidPath.moveTo(upper[0].x, upper[0].y);
+    drawSmoothCurve(upper, false);
+
+    const reversedCrease = [...crease].reverse();
+
+    drawSmoothCurve(reversedCrease, false);
+    lidPath.closePath();
 
     ctx.save();
 
-    // Smoky and soft eye shadow.
-    if (
-      eyeLook === "natural" ||
-      eyeLook === "smoky" ||
-      eyeLook === "shimmer"
-    ) {
+    // Keep eyeshadow inside the fitted eyelid region.
+    ctx.clip(lidPath);
 
+    const fillLid = (colour, alpha) => {
+      ctx.save();
+      ctx.globalAlpha = eyeLookAmount * alpha;
+      ctx.fillStyle = colour;
+      ctx.fill(lidPath);
+      ctx.restore();
+    };
+
+    const drawSoftCorner = (point, colour, opacity, radius) => {
       const gradient = ctx.createRadialGradient(
-        centreX,
-        centreY - h * 0.012,
+        point.x,
+        point.y,
         1,
-        centreX,
-        centreY - h * 0.012,
+        point.x,
+        point.y,
         radius
       );
 
-      if (eyeLook === "natural") {
-        gradient.addColorStop(0, "rgba(150,105,85,0.55)");
-        gradient.addColorStop(1, "rgba(150,105,85,0)");
-      }
+      gradient.addColorStop(0, colour);
+      gradient.addColorStop(1, "rgba(0,0,0,0)");
 
-      if (eyeLook === "smoky") {
-        gradient.addColorStop(0, "rgba(48,32,55,0.85)");
-        gradient.addColorStop(0.65, "rgba(75,50,75,0.55)");
-        gradient.addColorStop(1, "rgba(48,32,55,0)");
-      }
-
-      if (eyeLook === "shimmer") {
-        gradient.addColorStop(0, "rgba(205,165,190,0.75)");
-        gradient.addColorStop(1, "rgba(205,165,190,0)");
-      }
-
+      ctx.save();
+      ctx.globalAlpha = eyeLookAmount * opacity;
       ctx.fillStyle = gradient;
-      ctx.globalAlpha = eyeLookAmount * 0.65;
-      ctx.beginPath();
-      ctx.ellipse(
-        centreX,
-        centreY - h * 0.012,
-        radius,
-        h * 0.035,
-        0,
-        0,
-        Math.PI * 2
+      ctx.fillRect(
+        point.x - radius,
+        point.y - radius,
+        radius * 2,
+        radius * 2
       );
-      ctx.fill();
-    }
+      ctx.restore();
+    };
 
-    // Cat-eye: additional upward wing.
-    if (eyeLook === "catEye") {
+    // -----------------------------------------
+    // 1. NATURAL — SOFT NEUTRAL EYE SHADOW
+    // -----------------------------------------
 
-      const direction = outer.x < inner.x ? -1 : 1;
+    if (eyeLook === "natural") {
 
+      fillLid("rgba(157,119,99,0.48)", 0.48);
+
+      // Subtle definition along the natural crease.
+      ctx.save();
       ctx.beginPath();
-      ctx.moveTo(outer.x, outer.y);
-      ctx.quadraticCurveTo(
-        outer.x + direction * eyeWidth * 0.18,
-        outer.y - h * 0.025,
-        outer.x + direction * eyeWidth * 0.35,
-        outer.y - h * 0.045
-      );
+      drawSmoothCurve(crease);
 
-      ctx.strokeStyle = "#24151b";
-      ctx.lineWidth = Math.max(2, w * 0.005);
+      ctx.strokeStyle = "rgba(110,78,67,0.45)";
+      ctx.lineWidth = Math.max(1, eyeWidth * 0.018);
       ctx.lineCap = "round";
-      ctx.globalAlpha = eyeLookAmount * 0.9;
+      ctx.globalAlpha = eyeLookAmount * 0.45;
       ctx.stroke();
+      ctx.restore();
     }
 
-    // Cut crease: curved definition above the eyelid.
+    // -----------------------------------------
+    // 2. SMOKY — GRADUATED DEEP EYE SHADOW
+    // -----------------------------------------
+
+    if (eyeLook === "smoky") {
+
+      fillLid("rgba(76,53,78,0.72)", 0.72);
+
+      // Deepen the outer corner.
+      drawSoftCorner(
+        outer,
+        "rgba(36,25,42,0.85)",
+        0.8,
+        eyeWidth * 0.48
+      );
+
+      // Soft lash-line depth.
+      ctx.save();
+      ctx.beginPath();
+      drawSmoothCurve(upper);
+
+      ctx.strokeStyle = "rgba(35,25,40,0.85)";
+      ctx.lineWidth = Math.max(2, eyeWidth * 0.055);
+      ctx.lineCap = "round";
+      ctx.globalAlpha = eyeLookAmount * 0.65;
+      ctx.shadowColor = "rgba(35,25,40,0.7)";
+      ctx.shadowBlur = eyeWidth * 0.08;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // -----------------------------------------
+    // 3. SHIMMER — LUMINOUS MOVABLE EYELID
+    // -----------------------------------------
+
+    if (eyeLook === "shimmer") {
+
+      fillLid("rgba(174,130,157,0.42)", 0.55);
+
+      const shimmer = ctx.createRadialGradient(
+        eyeCentre.x,
+        eyeCentre.y,
+        1,
+        eyeCentre.x,
+        eyeCentre.y,
+        eyeWidth * 0.42
+      );
+
+      shimmer.addColorStop(0, "rgba(255,229,238,0.95)");
+      shimmer.addColorStop(0.45, "rgba(225,183,207,0.65)");
+      shimmer.addColorStop(1, "rgba(205,160,185,0)");
+
+      ctx.save();
+      ctx.globalAlpha = eyeLookAmount * 0.8;
+      ctx.fillStyle = shimmer;
+      ctx.fill(lidPath);
+      ctx.restore();
+    }
+
+    // -----------------------------------------
+    // 4. CUT CREASE — DEFINED CREASE AND LID
+    // -----------------------------------------
+
     if (eyeLook === "cutCrease") {
 
+      // Soft colour on the eyelid.
+      fillLid("rgba(218,185,202,0.65)", 0.7);
+
+      // Defined crease following the fitted contour.
+      ctx.save();
+
       ctx.beginPath();
-      ctx.moveTo(points[0].x, points[0].y - h * 0.035);
+      drawSmoothCurve(crease);
 
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(
-          points[i].x,
-          points[i].y - h * 0.035
-        );
-      }
-
-      ctx.strokeStyle = "#70465f";
-      ctx.lineWidth = Math.max(2, h * 0.004);
+      ctx.strokeStyle = "rgba(91,54,85,0.9)";
+      ctx.lineWidth = Math.max(1.5, eyeWidth * 0.035);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
       ctx.globalAlpha = eyeLookAmount * 0.85;
+      ctx.shadowColor = "rgba(91,54,85,0.35)";
+      ctx.shadowBlur = eyeWidth * 0.035;
       ctx.stroke();
+
+      ctx.restore();
     }
 
-    // Halo: brighter centre with darker outer corners.
+    // -----------------------------------------
+    // 5. HALO — DARK CORNERS, LUMINOUS CENTRE
+    // -----------------------------------------
+
     if (eyeLook === "halo") {
 
+      fillLid("rgba(112,76,112,0.55)", 0.55);
+
+      // Darken both outer and inner corners.
+      drawSoftCorner(
+        outer,
+        "rgba(65,39,75,0.9)",
+        0.85,
+        eyeWidth * 0.42
+      );
+
+      drawSoftCorner(
+        inner,
+        "rgba(65,39,75,0.9)",
+        0.85,
+        eyeWidth * 0.42
+      );
+
+      // Bright central lid highlight.
       const halo = ctx.createRadialGradient(
-        centreX,
-        centreY,
+        eyeCentre.x,
+        eyeCentre.y,
         1,
-        centreX,
-        centreY,
-        radius * 0.75
+        eyeCentre.x,
+        eyeCentre.y,
+        eyeWidth * 0.34
       );
 
-      halo.addColorStop(0, "rgba(245,205,220,0.9)");
-      halo.addColorStop(0.55, "rgba(175,115,150,0.35)");
-      halo.addColorStop(1, "rgba(65,40,65,0)");
+      halo.addColorStop(0, "rgba(255,224,237,0.95)");
+      halo.addColorStop(0.55, "rgba(225,177,205,0.6)");
+      halo.addColorStop(1, "rgba(225,177,205,0)");
 
+      ctx.save();
+      ctx.globalAlpha = eyeLookAmount * 0.85;
       ctx.fillStyle = halo;
-      ctx.globalAlpha = eyeLookAmount * 0.8;
-
-      ctx.beginPath();
-      ctx.ellipse(
-        centreX,
-        centreY,
-        radius * 0.75,
-        h * 0.025,
-        0,
-        0,
-        Math.PI * 2
-      );
-      ctx.fill();
+      ctx.fill(lidPath);
+      ctx.restore();
     }
 
     ctx.restore();
+
+    // -----------------------------------------
+    // 6. CAT-EYE — RETAIN IMPROVED WING
+    // -----------------------------------------
+
+    if (eyeLook === "catEye") {
+
+      const upperPoints = upper;
+      const next = upperPoints[1];
+
+      const direction = outer.x < inner.x ? -1 : 1;
+
+      const wingLength = eyeWidth * 0.24;
+      const wingLift = eyeWidth * 0.10;
+
+      const wingTip = {
+        x: outer.x + direction * wingLength,
+        y: outer.y - wingLift
+      };
+
+      ctx.save();
+
+      ctx.strokeStyle = "#24151b";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.globalAlpha = eyeLookAmount * 0.85;
+
+      // Fine upper lash line.
+      ctx.beginPath();
+      drawSmoothCurve(upperPoints);
+
+      ctx.lineWidth = Math.max(1.2, w * 0.0025);
+      ctx.stroke();
+
+      // Tapered outward wing.
+      ctx.beginPath();
+      ctx.moveTo(outer.x, outer.y);
+
+      ctx.quadraticCurveTo(
+        outer.x + direction * wingLength * 0.45,
+        outer.y - wingLift * 0.05,
+        wingTip.x,
+        wingTip.y
+      );
+
+      ctx.lineWidth = Math.max(1.2, w * 0.0028);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
   });
 }
 
@@ -5561,53 +5850,6 @@ async function createProtectedFaceSkinMask() {
     faceAreaContext.fill(polygonPath(face, faceOval));
 // FAIZA — EXTEND AI SKIN AREA TO BOTH EARS
 
-const leftSide = face[234];
-const rightSide = face[454];
-const forehead = face[10];
-const chin = face[152];
-
-if (leftSide && rightSide && forehead && chin) {
-
-  const faceWidth = Math.abs(
-    rightSide.x - leftSide.x
-  ) * canvas.width;
-
-  const faceHeight = Math.abs(
-    chin.y - forehead.y
-  ) * canvas.height;
-
-  const earWidth = faceWidth * 0.22;
-  const earHeight = faceHeight * 0.28;
-
-  [leftSide, rightSide].forEach(point => {
-
-    const direction =
-      point === leftSide
-        ? (leftSide.x < rightSide.x ? -1 : 1)
-        : (rightSide.x > leftSide.x ? 1 : -1);
-
-    const centreX =
-      point.x * canvas.width +
-      direction * faceWidth * 0.07;
-
-    const centreY =
-      point.y * canvas.height;
-
-    faceAreaContext.beginPath();
-
-    faceAreaContext.ellipse(
-      centreX,
-      centreY,
-      earWidth / 2,
-      earHeight / 2,
-      0,
-      0,
-      Math.PI * 2
-    );
-
-    faceAreaContext.fill();
-  });
-}
     // Extend coverage across the upper forehead.
     const foreheadIndices = [
       234,127,162,21,54,103,67,109,
@@ -5638,7 +5880,7 @@ if (leftSide && rightSide && forehead && chin) {
 
       const lift =
         Math.sin(progress * Math.PI) *
-        canvas.height * 0.090;
+        canvas.height * 0.015;
 
       foreheadPath.lineTo(
         p.x * canvas.width,
@@ -5653,55 +5895,11 @@ if (leftSide && rightSide && forehead && chin) {
   // Restrict the AI skin mask to the facial area.
   maskContext.save();
 
-  maskContext.globalCompositeOperation = "destination-in";
-  maskContext.drawImage(faceArea, 0, 0);
+  //maskContext.globalCompositeOperation = "destination-in";
+  //maskContext.drawImage(faceArea, 0, 0);
 // FAIZA — ADD MISSING UPPER FOREHEAD SKIN
 
-maskContext.globalCompositeOperation = "source-over";
-maskContext.fillStyle = "#ffffff";
 
-facePoints.forEach(face => {
-
-  const foreheadIndices = [
-    234,127,162,21,54,103,67,109,
-    10,
-    338,297,332,284,251,389,356,454
-  ];
-
-  const points = foreheadIndices.map(
-    index => face[index]
-  );
-
-  if (points.some(point => !point)) return;
-
-  const foreheadPath = new Path2D();
-
-  points.forEach((p, i) => {
-    const x = p.x * canvas.width;
-    const y = p.y * canvas.height;
-
-    if (i === 0) foreheadPath.moveTo(x, y);
-    else foreheadPath.lineTo(x, y);
-  });
-
-  for (let i = points.length - 1; i >= 0; i--) {
-
-    const p = points[i];
-    const progress = i / (points.length - 1);
-
-    const lift =
-      Math.sin(progress * Math.PI) *
-      canvas.height * 0.090;
-
-    foreheadPath.lineTo(
-      p.x * canvas.width,
-      p.y * canvas.height - lift
-    );
-  }
-
-  foreheadPath.closePath();
-  maskContext.fill(foreheadPath);
-});
   // Exclude both eyes.
   maskContext.globalCompositeOperation = "destination-out";
 
@@ -6351,15 +6549,18 @@ const reshapeSourceRender = render;
 
 // Save the editor's normal output before reshaping.
 function captureReshapeBase() {
+  if (reshapeBaseCanvas) return;
+
   reshapeSourceRender();
 
   reshapeBaseCanvas = document.createElement("canvas");
   reshapeBaseCanvas.width = canvas.width;
   reshapeBaseCanvas.height = canvas.height;
 
-  reshapeBaseCanvas.getContext("2d").drawImage(canvas, 0, 0);
+  reshapeBaseCanvas
+    .getContext("2d")
+    .drawImage(canvas, 0, 0);
 }
-
 // Smooth radial displacement around a facial landmark.
 
 function warpAroundPoint(
@@ -6538,137 +6739,236 @@ function applyPortraitReshape() {
   enlargeEye(33, 133);
 
   // Apply face, jaw and nose refinements.
-  function applyShapeWarp() {
-    const image = sourceContext.getImageData(
-      0, 0, width, height
-    );
+ // =============================================
+// FAIZA — PROFESSIONAL FACIAL REFINEMENT ENGINE
+// =============================================
 
-    const output = destinationContext.createImageData(
-      width, height
-    );
+function applyShapeWarp() {
 
-    const src = image.data;
-    const dst = output.data;
+  const image = sourceContext.getImageData(
+    0, 0, width, height
+  );
 
-    dst.set(src);
+  const output = destinationContext.createImageData(
+    width, height
+  );
 
-    function makePair(
-      leftIndex,
-      rightIndex,
-      strength,
-      amountFactor,
-      radiusXFactor,
-      radiusYFactor
-    ) {
-      const a = getReshapePoint(face, leftIndex);
-      const b = getReshapePoint(face, rightIndex);
+  const src = image.data;
+  const dst = output.data;
 
-      if (!a || !b || strength === 0) return [];
+  // Preserve all pixels that are not being transformed.
+  dst.set(src);
 
-      const amount =
-        faceWidth * amountFactor * strength / 100;
+  const topPoint = getReshapePoint(face, 10);
+  const chinPoint = getReshapePoint(face, 152);
 
-      return [a, b].map(point => ({
+  const faceHeight = topPoint && chinPoint
+    ? Math.abs(chinPoint.y - topPoint.y)
+    : faceWidth * 1.35;
+
+  if (faceHeight < 2 || faceWidth < 2) return;
+
+  // Keep slider values within their intended range.
+  const slim = Math.max(-100, Math.min(100, slimStrength));
+  const jaw = Math.max(-100, Math.min(100, jawStrength));
+  const nose = Math.max(-100, Math.min(100, noseStrength));
+
+  const anchors = [];
+
+  // Add paired deformation points.
+  function addPair(
+    leftIndex,
+    rightIndex,
+    strength,
+    amountFactor,
+    radiusXFactor,
+    radiusYFactor
+  ) {
+
+    if (!strength) return;
+
+    const left = getReshapePoint(face, leftIndex);
+    const right = getReshapePoint(face, rightIndex);
+
+    if (!left || !right) return;
+
+    const amount =
+      faceWidth * amountFactor * strength / 100;
+
+    [left, right].forEach(point => {
+
+      const direction =
+        point.x < faceCentre ? 1 : -1;
+
+      anchors.push({
         x: point.x,
         y: point.y,
-        direction: point.x < faceCentre ? 1 : -1,
-        amount,
-        radiusX: Math.max(1, faceWidth * radiusXFactor),
-        radiusY: Math.max(1, faceWidth * radiusYFactor)
-      }));
-    }
 
-    const anchors = [
-      // Cheek slimming.
-      ...makePair(
-        234, 454, slimStrength,
-        0.045, 0.16, 0.19
-      ),
+        // Positive strength moves both sides inward.
+        dx: direction * amount,
 
-      // Jawline refinement.
-      ...makePair(
-        172, 397, jawStrength,
-        0.027, 0.12, 0.13
-      ),
+        dy: 0,
 
-      // Nose refinement.
-      ...makePair(
-        98, 327, noseStrength,
-        0.013, 0.055, 0.075
-      )
-    ];
+        radiusX: Math.max(
+          2,
+          faceWidth * radiusXFactor
+        ),
 
-    if (!anchors.length) return;
-
-    const topPoint = getReshapePoint(face, 10);
-    const chinPoint = getReshapePoint(face, 152);
-
-    const minX = Math.max(
-      0, Math.floor(faceCentre - faceWidth * 0.65)
-    );
-
-    const maxX = Math.min(
-      width - 1,
-      Math.ceil(faceCentre + faceWidth * 0.65)
-    );
-
-    const minY = Math.max(
-      0, Math.floor(topPoint ? topPoint.y : 0)
-    );
-
-    const maxY = Math.min(
-      height - 1,
-      Math.ceil(chinPoint ? chinPoint.y : height)
-    );
-
-    for (let y = minY; y <= maxY; y++) {
-      for (let x = minX; x <= maxX; x++) {
-        let displacement = 0;
-
-        for (const anchor of anchors) {
-          const dx = x - anchor.x;
-          const dy = y - anchor.y;
-
-          const nx = dx / anchor.radiusX;
-          const ny = dy / anchor.radiusY;
-
-          const falloff = Math.exp(
-            -0.5 * (nx * nx + ny * ny)
-          );
-
-          displacement +=
-            anchor.direction *
-            anchor.amount *
-            falloff;
-        }
-
-        const sx = Math.max(
-          0, Math.min(width - 1, x - displacement)
-        );
-
-        const x0 = Math.floor(sx);
-        const x1 = Math.min(width - 1, x0 + 1);
-        const fraction = sx - x0;
-
-        const p0 = (y * width + x0) * 4;
-        const p1 = (y * width + x1) * 4;
-        const target = (y * width + x) * 4;
-
-        for (let channel = 0; channel < 4; channel++) {
-          dst[target + channel] =
-            src[p0 + channel] * (1 - fraction) +
-            src[p1 + channel] * fraction;
-        }
-      }
-    }
-
-    destinationContext.putImageData(output, 0, 0);
-
-    const temporary = sourceContext;
-    sourceContext = destinationContext;
-    destinationContext = temporary;
+        radiusY: Math.max(
+          2,
+          faceHeight * radiusYFactor
+        )
+      });
+    });
   }
 
+  // -----------------------------------------
+  // 1. FACE SLIMMING
+  // -----------------------------------------
+
+  // Refine the outer cheek contours.
+  addPair(
+    234, 454,
+    slim,
+    0.038,
+    0.17,
+    0.20
+  );
+
+  // Add a softer transition towards the lower cheeks.
+  addPair(
+    93, 323,
+    slim,
+    0.018,
+    0.13,
+    0.17
+  );
+
+  // -----------------------------------------
+  // 2. JAWLINE REFINEMENT
+  // -----------------------------------------
+
+  // Refine the main jaw corners.
+  addPair(172, 397, jaw, 0.050, 0.14, 0.14);
+
+  // Smooth the lower jaw towards the chin.
+  addPair(150, 379, jaw, 0.030, 0.12, 0.12);
+  // -----------------------------------------
+  // 3. NOSE REFINEMENT
+  // -----------------------------------------
+
+  // Gently refine the sides of the nose.
+  addPair(98, 327, nose, 0.040, 0.075, 0.085);
+  if (!anchors.length) return;
+
+  // -----------------------------------------
+  // SMOOTH TWO-DIMENSIONAL IMAGE WARP
+  // -----------------------------------------
+
+  const minX = Math.max(
+    0,
+    Math.floor(faceCentre - faceWidth * 0.75)
+  );
+
+  const maxX = Math.min(
+    width - 1,
+    Math.ceil(faceCentre + faceWidth * 0.75)
+  );
+
+  const minY = Math.max(
+    0,
+    Math.floor(topPoint ? topPoint.y - faceHeight * 0.08 : 0)
+  );
+
+  const maxY = Math.min(
+    height - 1,
+    Math.ceil(chinPoint ? chinPoint.y + faceHeight * 0.08 : height - 1)
+  );
+
+  for (let y = minY; y <= maxY; y++) {
+
+    for (let x = minX; x <= maxX; x++) {
+
+      let displacementX = 0;
+      let displacementY = 0;
+
+      for (const anchor of anchors) {
+
+        const dx = (x - anchor.x) / anchor.radiusX;
+        const dy = (y - anchor.y) / anchor.radiusY;
+
+        const distanceSquared = dx * dx + dy * dy;
+
+        // Smooth Gaussian falloff.
+        const influence = Math.exp(
+          -2 * distanceSquared
+        );
+
+        displacementX += anchor.dx * influence;
+        displacementY += anchor.dy * influence;
+      }
+
+      // Avoid unnecessary pixel interpolation.
+      if (
+        Math.abs(displacementX) < 0.01 &&
+        Math.abs(displacementY) < 0.01
+      ) {
+        continue;
+      }
+
+      // Inverse mapping: find the original pixel.
+      const sx = Math.max(
+        0,
+        Math.min(width - 1, x - displacementX)
+      );
+
+      const sy = Math.max(
+        0,
+        Math.min(height - 1, y - displacementY)
+      );
+
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+
+      const x1 = Math.min(width - 1, x0 + 1);
+      const y1 = Math.min(height - 1, y0 + 1);
+
+      const fx = sx - x0;
+      const fy = sy - y0;
+
+      const p00 = (y0 * width + x0) * 4;
+      const p10 = (y0 * width + x1) * 4;
+      const p01 = (y1 * width + x0) * 4;
+      const p11 = (y1 * width + x1) * 4;
+
+      const target = (y * width + x) * 4;
+
+      // Bilinear interpolation for smooth results.
+      for (let channel = 0; channel < 4; channel++) {
+
+        const top =
+          src[p00 + channel] * (1 - fx) +
+          src[p10 + channel] * fx;
+
+        const bottom =
+          src[p01 + channel] * (1 - fx) +
+          src[p11 + channel] * fx;
+
+        dst[target + channel] =
+          top * (1 - fy) +
+          bottom * fy;
+      }
+    }
+  }
+
+  destinationContext.putImageData(output, 0, 0);
+
+  // Swap working canvases for the next operation.
+  const temporary = sourceContext;
+  sourceContext = destinationContext;
+  destinationContext = temporary;
+}
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
   applyShapeWarp();
   // =====================================
   // FAIZA — AI LIP ENHANCEMENT
@@ -7941,7 +8241,10 @@ document.querySelectorAll("[data-resize-preset]").forEach(button => {
 });
 
 // Apply resize.
-document.getElementById("applyResize").addEventListener("click", () => {
+const applyResizeButton = document.getElementById("applyResize");
+
+if (applyResizeButton) {
+  applyResizeButton.addEventListener("click", () => {
   if (!imageLoaded) return;
 
   const width = Math.round(Number(resizeWidth.value));
@@ -7960,19 +8263,54 @@ document.getElementById("applyResize").addEventListener("click", () => {
   }
 
   snapshot();
-
+// Preserve the current facial skin mask.
+const savedFaceMask =
+  typeof faceSkinMaskCanvas !== "undefined" && faceSkinMaskCanvas
+    ? cloneCanvas(faceSkinMaskCanvas)
+    : null;
   const temp = cloneCanvas(source);
 
-  source.width = width;
-  source.height = height;
+// Preserve and resize the background subject mask.
+let resizedMask = null;
 
-  sourceCtx.clearRect(0, 0, width, height);
-  sourceCtx.drawImage(temp, 0, 0, width, height);
+if (subjectMaskCanvas) {
+  resizedMask = cloneCanvas(subjectMaskCanvas);
+}
 
+// Resize the source image.
+source.width = width;
+source.height = height;
+
+sourceCtx.clearRect(0, 0, width, height);
+sourceCtx.drawImage(temp, 0, 0, width, height);
+
+// Resize the subject mask to exactly the same dimensions.
+if (resizedMask) {
+  subjectMaskCanvas.width = width;
+  subjectMaskCanvas.height = height;
+
+  const maskContext = subjectMaskCanvas.getContext("2d");
+  maskContext.clearRect(0, 0, width, height);
+  maskContext.drawImage(resizedMask, 0, 0, width, height);
+}
+ // Keep the facial skin mask aligned with the resized photo.
+if (savedFaceMask && faceSkinMaskCanvas) {
+  faceSkinMaskCanvas.width = width;
+  faceSkinMaskCanvas.height = height;
+
+  const faceMaskContext = faceSkinMaskCanvas.getContext("2d");
+  faceMaskContext.clearRect(0, 0, width, height);
+  faceMaskContext.drawImage(savedFaceMask, 0, 0, width, height);
+}   
+// Keep the photo layer aligned with the resized image.
+photoLayer.x = 0;
+photoLayer.y = 0;
+photoLayer.width = width;
+photoLayer.height = height;
   resizeRatio = width / height;
   render();
 });
-
+}
 // Reset resize fields to the current image dimensions.
 document.getElementById("resetResize").addEventListener("click", () => {
   updateResizeDimensions();
