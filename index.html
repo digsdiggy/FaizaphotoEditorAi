@@ -57,9 +57,7 @@
         <input type="file" id="upload" accept="image/jpeg,image/png,image/webp" hidden>
 
         <div class="toolbar">
-          <button id="rotate">↻ Rotate</button>
-          <button id="flip">⇋ Flip</button>
-          <button id="flipVertical">↕ Vertical Flip</button>
+         
           <button id="compare">Before / After</button>
           <button id="reset">Reset</button>
         </div>
@@ -668,7 +666,7 @@ max="180"
     <span id="faceStatus">NOT ANALYSED</span>
   </div>
 
-  <button id="analyzeFace" class="face-button">
+  <button id="analyzeFaceLegacy" class="face-button" type="button">
     ✧ Analyse My Face
   </button>
 
@@ -867,7 +865,7 @@ max="180"
       Jawline refinement
       <output id="jawOut">0</output>
     </label>
-    <input id="jaw" type="range" min="0" max="30" value="0">
+    <input id="jaw" type="range" min="0" max="100" value="0">
   </div>
 
   <div class="slider-control">
@@ -875,7 +873,7 @@ max="180"
       Nose refinement
       <output id="noseOut">0</output>
     </label>
-    <input id="nose" type="range" min="0" max="30" value="0">
+    <input id="nose" type="range" min="0" max="100" value="0">
   </div>
 
   <hr>
